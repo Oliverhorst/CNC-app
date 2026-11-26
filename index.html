@@ -1,0 +1,2866 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#D24A05"><link rel="icon" href="icon-192.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>CNC-Zeichen-App</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: ein Bildschirm. Kopfzeile, Zeichenblatt mit Lineal, Infozeile, Aktionen, Werkzeugleiste. */
+:root{
+  --bg:#E8ECE9; --panel:#FFFFFF; --sheet:#F8FAF7; --outside:#D9E0DB;
+  --ink:#16201C; --muted:#56635D; --border:#BEC9C2;
+  --grid:#DCE3DE; --grid-mid:#BFCBC3; --grid-major:#8FA095;
+  --accent:#D24A05; --accent-soft:#FBE4D6; --accent-ink:#FFFFFF; --danger:#BE2A2A;
+  --font-display:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101513; --panel:#1D2623; --sheet:#171E1B; --outside:#0D1210;
+    --ink:#E7EEEA; --muted:#98A69F; --border:#34413C;
+    --grid:#222C28; --grid-mid:#34443D; --grid-major:#53675E;
+    --accent:#FF8742; --accent-soft:#3A2416; --accent-ink:#1A0D03; --danger:#FF6B64;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101513; --panel:#1D2623; --sheet:#171E1B; --outside:#0D1210;
+  --ink:#E7EEEA; --muted:#98A69F; --border:#34413C;
+  --grid:#222C28; --grid-mid:#34443D; --grid-major:#53675E;
+  --accent:#FF8742; --accent-soft:#3A2416; --accent-ink:#1A0D03; --danger:#FF6B64;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--ink);font:14px/1.4 var(--font-body);
+  padding-block:8px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  overscroll-behavior:none;
+}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#app{height:100%;display:flex;flex-direction:column;gap:8px;min-height:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;flex-direction:column;gap:2px;min-width:0}
+h1{font:700 17px/1.1 var(--font-display);letter-spacing:.01em;margin:0}
+.ver{font:400 11px var(--font-mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{display:flex;gap:6px}
+.top-actions .btn{padding:0 9px;font-size:13px}
+.brand h1{white-space:nowrap;font-size:16px!important}
+.top-actions{flex:none}
+#gcOut{width:100%;height:200px;resize:vertical;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--ink);font:12px/1.4 var(--font-mono);-webkit-user-select:text;user-select:text}
+.warnbox{color:#a4281f;font-size:13px;line-height:1.4}
+
+.btn{min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font-weight:500;white-space:nowrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.danger{color:var(--danger)}
+.btn:disabled{opacity:.4;cursor:default}
+
+.stage{position:relative;flex:1;min-height:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--outside)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.ov{position:absolute;font:400 11px/1.35 var(--font-mono);background:var(--panel);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:3px 7px;pointer-events:none;white-space:pre-line}
+.ov-bl{left:26px;bottom:8px}
+.ov-tl{left:26px;top:26px;display:flex;gap:6px;background:none;border:0;padding:0;pointer-events:auto}
+.mini[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ov-warn{top:66px;right:8px;color:var(--danger);border-color:var(--danger);font-weight:500}
+.ov-br{right:8px;bottom:8px;display:flex;gap:6px;background:none;border:0;padding:0;pointer-events:auto}
+.mini{min-height:34px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font:500 12px var(--font-mono)}
+
+.info{display:flex;flex-direction:column;gap:2px;min-height:38px;justify-content:center}
+.i1{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.i2{font:400 12px var(--font-mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.radrow{display:flex;align-items:center;gap:8px}
+.radrow input{width:100px; max-width:100px; flex:0 0 100px;}
+.radrow .btn{min-height:40px}
+#app input{-webkit-user-select:text;user-select:text}
+.actions{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.actions::-webkit-scrollbar,.tools::-webkit-scrollbar{display:none}
+.actions .btn{flex:1 0 auto;min-height:38px;padding:0 12px;font-size:13px}
+
+.tools{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tool{flex:1 0 62px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 4px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font-size:11px;font-weight:500}
+.tool svg{display:block;color:var(--ink)}
+.tool[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.tool[aria-pressed="true"] svg{color:var(--accent)}
+
+.modal{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,16,13,.5);
+  padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheetp{width:min(100%,460px);max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.sheetp h2{margin:0;font:700 18px/1.2 var(--font-display)}
+.hint{margin:0;color:var(--muted)}
+.row{display:flex;flex-direction:column;gap:6px}
+.row.inline{flex-direction:row;gap:8px;flex-wrap:wrap}
+.row.end{flex-direction:row;justify-content:flex-end;gap:8px}
+.lbl{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{flex:1;min-height:40px;border:0;background:var(--panel);font-weight:500;padding:0 8px}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.dims{display:flex;align-items:center;gap:8px}
+.sel,input[type=text]{width:100%;min-height:40px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--ink);font:16px var(--font-mono)}
+.dimgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dimgrid .row{min-width:0}
+.err{color:#c0392b;font-size:13px;min-height:1em}
+input[type=number]{width:100%;min-height:40px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--ink);font:16px var(--font-mono)}
+.check{flex-direction:row;align-items:center;gap:10px;min-height:40px}
+.check input{width:22px;height:22px;accent-color:var(--accent)}
+.calwrap{width:100%;padding:8px 0}
+.calbar{height:30px;border:1px solid var(--ink);border-radius:2px;background-color:var(--sheet);max-width:100%}
+.calctl{display:flex;align-items:center;gap:8px}
+.calctl input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.calctl .btn{min-width:44px;padding:0}
+.mono{font:400 13px var(--font-mono);color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.tool,.btn,.mini{transition:background-color .12s,border-color .12s}}
+/* ---- GRBL-Sender ---- */
+.sheetp.wide{width:min(100%,960px)}
+.snd{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:780px){.snd{grid-template-columns:1.15fr 1fr}}
+.snd .col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.sdbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sdstate{padding:3px 12px;border-radius:99px;background:var(--accent-soft);font:700 13px var(--font-mono)}
+.sdstate.alarm{background:var(--danger);color:#fff}
+.sdstate.off{background:var(--bg);color:var(--muted);border:1px solid var(--border)}
+.dro{display:grid;grid-template-columns:auto 1fr 1fr;gap:2px 14px;align-items:baseline;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+.dro .h{font:600 11px var(--font-mono);color:var(--muted);text-transform:uppercase}
+.dro .ax{font:700 18px var(--font-mono);color:var(--accent)}
+.dro .v{font:600 22px var(--font-mono);text-align:right}
+.dro .v.m{font-size:15px;color:var(--muted)}
+#sdCv{width:100%;height:240px;background:var(--sheet);border:1px solid var(--border);border-radius:8px;display:block}
+.jogpad{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,48px);gap:6px}
+.jogpad .btn{min-height:0;height:100%;padding:0;font-size:18px}
+.sdrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sdrow input[type=number]{width:90px}
+.sdrow .mini{min-height:36px}
+#sdLog{height:130px;overflow:auto;font:12px/1.35 var(--font-mono);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px;white-space:pre-wrap;word-break:break-all}
+#sdLog .err{color:var(--danger)} #sdLog .tx{color:var(--muted)}
+#sdProg{width:100%;height:10px;accent-color:var(--accent)}
+</style>
+
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <h1>CNC-Zeichen-App</h1>
+      <span class="ver">Entwurf 3.4</span>
+    </div>
+    <div class="top-actions">
+		<button class="btn" id="btnOpen" type="button">Öffnen</button>
+		<button class="btn" id="btnSaveProj" type="button">Speichern</button>
+		<button class="btn" id="btnCal" type="button">Maßstab</button>
+		<button class="btn primary" id="btnGc" type="button">G-Code</button>
+		<button class="btn" id="btnSend" type="button">Maschine</button>
+		<button class="btn" id="btnSet" type="button">Optionen</button>
+      <button class="btn" id="btnHelp" type="button">Hilfe</button>
+    </div>
+	<input
+	type="file"
+	id="fileOpenProj"
+	accept=".cncjson,.json"
+	hidden>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="Zeichenfläche"></canvas>
+    <div class="ov ov-tl">
+      <button class="mini" id="btnMulti" type="button" aria-pressed="false">Mehrfach</button>
+      <button class="mini" id="btnChain" type="button" aria-pressed="false">Ganze Kontur</button>
+    </div>
+    <div class="ov ov-bl" id="readout"></div>
+    <div class="ov ov-warn" id="warn" hidden></div>
+    <div class="ov ov-br">
+      <button class="mini" id="btnPv" type="button" aria-pressed="false">Vorschau</button>
+      <button class="mini" id="btnPvRel" type="button" hidden aria-pressed="false" title="Zwischen Relief-Bahn und Zeichnung in der Vorschau wechseln">Relief</button>
+      <button class="mini" id="btnPv3" type="button" aria-pressed="false" title="3D-Ansicht: ziehen = drehen, rechte Maustaste/Umschalt/zwei Finger = verschieben, Mausrad = Zoom, Doppelklick = zurücksetzen">3D</button>
+      <button class="mini" id="btnZex" type="button" hidden title="Tiefe überhöhen">Z×1</button>
+      <button class="mini" id="btnSim" type="button" hidden aria-pressed="true" title="Gefrästes Brett simulieren (Werkzeugform, Tiefe als Farbe) oder nur Bahnen zeigen">Fräsbild</button>
+      <button class="mini" id="btnCheck" type="button">Kontur prüfen</button>
+      <button class="mini" id="btnFit" type="button">Alles</button>
+      <button class="mini" id="btnOne" type="button">1:1</button>
+    </div>
+  </div>
+
+  <div class="info" aria-live="polite">
+    <div class="i1" id="i1"></div>
+    <div class="i2" id="i2"></div>
+  </div>
+
+  <div class="radrow" id="radrow" hidden>
+    <label class="lbl" for="inR">Radius</label>
+    <input id="inR" type="number" inputmode="decimal" min="0.5" step="0.5" value="5">
+    <span class="mono">mm</span>
+    <button class="btn" id="btnR" type="button" hidden>Radius ändern</button>
+  </div>
+
+  <div class="actions" id="actions">
+    <button class="btn" id="aUndo" type="button">Zurück</button>
+    <button class="btn" id="aRedo" type="button">Vor</button>
+    <button class="btn" id="aDim" type="button">Maße</button>
+    <button class="btn" id="aCut" type="button">Fräsen</button>
+    <button class="btn" id="aRotL" type="button">↺ 15°</button>
+    <button class="btn" id="aRotR" type="button">↻ 15°</button>
+    <button class="btn" id="aCopy" type="button">Kopieren</button>
+    <button class="btn danger" id="aDel" type="button">Löschen</button>
+  </div>
+
+  <nav class="tools" id="tools" aria-label="Werkzeuge"></nav>
+</div>
+
+<div class="modal" id="mHelp" hidden>
+  <div class="sheetp wide" role="dialog" aria-modal="true" aria-labelledby="tHelp">
+    <h2 id="tHelp">Bedienungsanleitung</h2>
+    <pre id="helpTxt" style="white-space:pre-wrap;margin:0;font:13px/1.5 var(--font-mono,ui-monospace,monospace);overflow:auto">CNC-ZEICHEN-APP – BEDIENUNGSANLEITUNG
+=====================================
+
+Mit der App zeichnest du Formen direkt am Bildschirm (Handy, Tablet oder PC),
+legst fest, wie sie gefräst werden sollen, und erzeugst daraus G-Code für
+GRBL-Maschinen. Den G-Code kannst du speichern oder direkt an die Maschine
+senden. Alle Maße sind in Millimetern (mm).
+
+
+1. ÜBERBLICK
+------------
+Obere Leiste:
+  Öffnen      Gespeichertes Projekt (.cncjson / .json) laden
+  Speichern   Projekt als .cncjson-Datei sichern
+  Maßstab     Anzeige-Maßstab kalibrieren (siehe 8.)
+  G-Code      G-Code erzeugen (siehe 6.)
+  Maschine    Verbindung zur GRBL-Maschine (siehe 7.)
+  Optionen    Einstellungen (siehe 2.)
+
+Werkzeugleiste (Zeichenwerkzeuge):
+  Auswahl, Ansicht, Linie, Winkel, Freihand, Radius, Dreieck, Viereck,
+  Fünfeck, Sechseck, Kreis, Text
+
+Aktionsleiste (für das ausgewählte Objekt):
+  Zurück / Vor, Maße, Fräsen, ↺ 15° / ↻ 15°, Kopieren, Löschen
+
+Ansichts-Schalter:
+  Mehrfach, Ganze Kontur, Vorschau, 3D, Kontur prüfen, Alles, 1:1
+
+Die Zeichnung wird automatisch im Browser zwischengespeichert. Für eine
+dauerhafte Sicherung bitte regelmäßig „Speichern“ benutzen.
+
+
+2. ERSTE EINRICHTUNG (Optionen)
+-------------------------------
+Vor dem Zeichnen unter „Optionen“ einstellen:
+  Nullpunkt            „Ecke unten links“ oder „Mitte“ – das ist der
+                       Werkstück-Nullpunkt (X0 Y0) für die Maschine.
+  Arbeitsfläche        Breite × Höhe der Zeichenfläche in mm.
+  Brettstärke          Dicke des Werkstücks in mm.
+  Sichere Höhe         Höhe über dem Werkstück für Eilgang-Fahrten.
+  Auf 1 mm einrasten   Punkte rasten beim Zeichnen am 1-mm-Raster ein.
+  Linie rechtwinklig   Ist die Option an, rastet das Ende einer neuen Linie
+  an Linie ansetzen    (Linien-Werkzeug) rechtwinklig auf einer bestehenden
+                       Linie ein, auch mitten auf der Linie (nicht nur an
+                       Anfang/Ende). Dazu das Ende nahe an die Linie ziehen,
+                       bis die Markierung erscheint. Der Startpunkt darf nicht
+                       auf dieser Linie liegen. Liegt der rechtwinklige Punkt
+                       außerhalb der Linie oder ist die Option aus, bleibt die
+                       Linie offen. Gilt nur für einzelne Linien, nicht für
+                       Rechtecke/Vielecke oder das Winkel-Werkzeug.
+  Werkzeugliste        Fräser verwalten (siehe 5.).
+  Relief aus Bild…     Graustufenbild als 3D-Relief fräsen (siehe 9.).
+  Maßstab kalibrieren  siehe 8.
+  Zeichnung leeren     Löscht ALLE Objekte (vorher ggf. speichern!).
+
+
+3. ZEICHNEN
+-----------
+Werkzeug wählen, dann auf der Fläche tippen/klicken bzw. ziehen:
+  Linie       Start- und Endpunkt setzen. Punkte rasten an vorhandenen
+              Enden ein, damit Konturen sauber schließen.
+  Winkel      Linie mit festem Winkel zeichnen.
+  Freihand    Mit gedrückter Maus/Finger frei zeichnen.
+  Radius      Rundet eine Ecke aus: Radius (mind. 0,5 mm) im Feld
+              „Radius“ eingeben, dann auf die Ecke tippen oder nacheinander
+              zwei Linien antippen. Einen vorhandenen Bogen ändern:
+              Bogen wählen, neuen Radius eingeben, „Radius ändern“.
+  Dreieck, Viereck, Fünfeck, Sechseck, Kreis
+              Formen aufziehen.
+  Text        Dialog öffnen: Text, Schrift, Höhe (mm), Abstand und Modus:
+                Strich = Gravur auf der Linie
+                Fläche = Tasche / V-Carve (fette Schrift)
+              Mit „Einfügen“ wird der Text in Linien umgewandelt.
+
+Ansicht bewegen:
+  Werkzeug „Ansicht“ wählen und ziehen, Mausrad bzw. Zwei-Finger-Geste zum
+  Zoomen. „Alles“ zeigt die ganze Zeichnung, „1:1“ den echten Maßstab.
+
+
+4. BEARBEITEN
+-------------
+  Auswahl     Objekt antippen. Ziehen verschiebt es.
+  Mehrfach    Schalter: mehrere Objekte nacheinander auswählen.
+  Ganze Kontur  Schalter: wählt beim Antippen die komplette zusammen-
+              hängende Kontur aus.
+  Maße        Größe/Maße des Objekts per Zahleneingabe ändern.
+  ↺ 15° / ↻ 15°  Auswahl in 15°-Schritten drehen.
+  Kopieren    Dupliziert die Auswahl.
+  Löschen     Entfernt die Auswahl.
+  Zurück / Vor  Rückgängig / Wiederholen.
+
+Tastatur (PC):
+  Strg+Z            Rückgängig
+  Strg+Umschalt+Z   Wiederholen
+  Strg+D            Kopieren
+  Entf / Rücktaste  Löschen
+
+„Kontur prüfen“ zeigt offene Stellen (Lücken) an. Nur geschlossene
+Konturen lassen sich als Tasche, Außen- oder Innenschnitt fräsen. Meldung
+„Kontur geschlossen: keine offenen Stellen“ = alles in Ordnung.
+
+
+5. FRÄSEN FESTLEGEN
+-------------------
+Objekt (oder Kontur) auswählen, dann „Fräsen“:
+  Bahn        Außen / Innen / Auf Linie (Lage des Fräsers zur Linie)
+  Art         Durchgehend  – komplett durchtrennen (Ausschneiden)
+              Gravur       – Linie mit gewählter Tiefe einritzen
+              Tasche       – Fläche ausräumen
+              V-Carve      – Fläche mit Kegelfräser, Tiefe folgt der Breite
+  Werkzeug    Fräser aus der Werkzeugliste
+  Tiefe mm    Frästiefe (bei „Durchgehend“ automatisch Brettstärke + 0,5)
+  Haltestege  Anzahl, Breite und Höhe (mm) kleiner Stege, die das Teil
+              beim Ausschneiden festhalten.
+Mit „Übernehmen“ wird die Einstellung am Objekt gespeichert. Gefräste
+Objekte erscheinen in der Vorschau.
+
+Werkzeugliste (Optionen → Werkzeugliste):
+  „Neues Werkzeug“ anlegen oder „Löschen“. Je Werkzeug: Typ
+  (Flachfräser, Kegelfräser V, Kugelfräser), Durchmesser, Winkel bzw.
+  Spitze (bei V), Zustellung, Vorschub (mm/min) und Drehzahl (S).
+
+
+6. VORSCHAU UND G-CODE
+----------------------
+  Vorschau   Zeigt die berechneten Fräsbahnen.
+  3D         3D-Ansicht: ziehen = drehen, Mausrad oder Zwei-Finger-Pinch =
+             Zoom (zum Mauszeiger), rechte Maustaste oder Umschalt+ziehen
+             (am Touchscreen: zwei Finger ziehen) = Ansicht verschieben,
+             Doppelklick = zurücksetzen. „Z×“ überhöht die Tiefe.
+  Fräsbild   Nur in der 3D-Ansicht. Simuliert das gefräste Brett: Jede
+             Bahn trägt mit der echten Form ihres Werkzeugs Material ab
+             (Flachfräser, Kugelfräser, V-Fräser mit Spitzenwinkel und
+             Durchmesser; das Werkzeug wird je Bahn aus dem G-Code
+             übernommen). Die Farbe zeigt die Tiefe im Verhältnis zur
+             Brettdicke: Weiß = Oberfläche, dann Blau, Grün, Rot = fast
+             durch. Voll durchgefräste Stellen erscheinen in der
+             Hintergrundfarbe. Die Farbleiste oben rechts zeigt 0 bis
+             Brettdicke. Mit „Fräsbild“ erneut antippen zurück zur reinen
+             Bahnen-Ansicht. Die Simulation arbeitet mit einem Raster von
+             ca. 70.000 Zellen (bei 300 x 200 mm etwa 1 mm je Zelle);
+             sehr feine Details unter einer Zelle werden vergröbert. Beim
+             Drehen/Zoomen wird kurz grober gerechnet und danach scharf
+             nachgezeichnet. Hat der Fräser Z-Tiefen größer als die
+             Brettdicke, gilt die Stelle als durchgefräst.
+  Relief     Falls ein Relief vorhanden ist, lässt sich zwischen
+             Relief-Bahn und Zeichnung umschalten.
+
+„G-Code“ öffnet den Dialog „G-Code für GRBL“:
+  - Hinweise/Warnungen werden oben angezeigt – bitte lesen.
+  - „Spindel mit M3/M5 steuern“ ein/aus (ausschalten, wenn die Spindel
+    von Hand läuft).
+  - Kopieren     Code in die Zwischenablage
+  - Datei laden  G-Code als Datei speichern (Download)
+  - An Maschine  Code direkt an die Maschine übergeben (siehe 7.)
+
+
+7. MASCHINE (GRBL) ANSCHLIESSEN
+-------------------------------
+Voraussetzung: Browser mit Web-Serial-Unterstützung (z. B. Chrome oder
+Edge am PC/Android), Maschine per USB verbunden.
+
+  1. „Maschine“ öffnen, Baudrate wählen (meist 115200).
+  2. „Verbinden“ und den Anschluss auswählen.
+  3. Anzeige: Position in Werkstück- und Maschinenkoordinaten (X, Y, Z),
+     Vorschub und Spindeldrehzahl.
+  4. Nullpunkt setzen: Fräser mit den Pfeiltasten (Y+/Y−/X−/X+, Z+/Z−)
+     an die gewünschte Stelle fahren. Schrittweite: 0,1 / 1 / 10 / 50 mm.
+     Am PC funktionieren auch die Pfeiltasten und Bild auf/ab (Z).
+     Mit X=0, Y=0, Z=0, XY=0 oder Alle=0 den Nullpunkt setzen.
+  5. Hilfsfunktionen: „zu X0 Y0“, „zu Z0“, „Z +5“, Spindel An/Aus,
+     Referenzfahrt $H, Entsperren $X, Reset, $$ (Einstellungen anzeigen).
+     Eigene Befehle in die Befehlszeile eingeben und mit Enter senden.
+  6. „Aus Zeichnung“ lädt den G-Code der aktuellen Zeichnung, „Datei…“
+     eine fertige G-Code-Datei.
+  7. „Start“ startet den Auftrag, „Pause“ hält an, „Stopp“ bricht ab.
+     Der Fortschrittsbalken zeigt den Stand; das Protokoll darunter
+     zeigt Meldungen und Fehler.
+
+SICHERHEIT: Vor dem Start Werkstück fest spannen, Nullpunkt prüfen, Not-Aus
+in Reichweite halten und die Maschine nie unbeaufsichtigt laufen lassen.
+Den G-Code vorher in der Vorschau kontrollieren.
+
+
+8. MASSSTAB KALIBRIEREN
+-----------------------
+Damit „1:1“ auf deinem Bildschirm echten Millimetern entspricht:
+  1. „Maßstab“ (oder Optionen → Maßstab kalibrieren).
+  2. Referenzlänge wählen: 20, 50 oder 100 mm.
+  3. Mit Lineal nachmessen und mit − / + den Balken verlängern/verkürzen,
+     bis er der gewählten Länge entspricht.
+  4. „Übernehmen“.
+
+
+9. RELIEF AUS BILD
+------------------
+Optionen → „Relief aus Bild…“ fräst ein Graustufenbild als Höhenrelief
+(weiß = hoch, schwarz = tief):
+  Breite / Tiefe mm      Größe des Reliefs
+  Position X / Y mm      Lage auf dem Werkstück
+  Werkzeug               Kugelfräser wählen
+  Zeilenabstand mm       Abstand der Fräsbahnen (kleiner = feiner, länger)
+  Zustellung Schruppen   Tiefe je Schruppdurchgang
+  Aufmaß Schlichten      Materialzugabe fürs Schlichten
+  Vorher schruppen       Grobe Vorbearbeitung davor
+  Invertieren            Schwarz = hoch statt tief
+Dann „G-Code erzeugen“.
+
+
+10. TIPPS UND FEHLERBEHEBUNG
+----------------------------
+  - Fräsen geht nicht: Kontur ist offen → „Kontur prüfen“.
+  - Radius lässt sich nicht setzen: Linien sind parallel oder Radius
+    kleiner als 0,5 mm.
+  - Verbinden nicht möglich: Browser ohne Web-Serial oder USB-Kabel/
+    Treiber prüfen; Baudrate passend zur Maschine.
+  - Alarm-Zustand der Maschine: „Entsperren $X“ bzw. „Referenzfahrt $H“.
+  - Projekt wirklich sichern: „Speichern“ (.cncjson). Der Browser-
+    Zwischenspeicher kann gelöscht werden.
+  - Vor dem ersten Einsatz einen Probelauf in der Luft bzw. an
+    Abfallmaterial machen.
+</pre>
+    <button class="btn primary" id="helpClose" type="button">Schließen</button>
+  </div>
+</div>
+
+<div class="modal" id="mSet" hidden>
+  <div class="sheetp" role="dialog" aria-modal="true" aria-labelledby="tSet">
+    <h2 id="tSet">Optionen</h2>
+    <div class="row">
+      <span class="lbl">Nullpunkt</span>
+      <div class="seg" id="segOrigin">
+        <button type="button" data-v="corner" aria-pressed="true">Ecke unten links</button>
+        <button type="button" data-v="center" aria-pressed="false">Mitte</button>
+      </div>
+    </div>
+    <div class="row">
+      <span class="lbl">Arbeitsfläche in mm</span>
+      <div class="dims">
+        <input id="inW" type="number" inputmode="decimal" min="20" max="1000" step="1" aria-label="Breite in mm">
+        <span>×</span>
+        <input id="inH" type="number" inputmode="decimal" min="20" max="1000" step="1" aria-label="Höhe in mm">
+      </div>
+    </div>
+    <div class="row">
+      <span class="lbl">Brettstärke und sichere Höhe in mm</span>
+      <div class="dims">
+        <input id="inBoard" type="number" inputmode="decimal" min="0.5" max="50" step="any" aria-label="Brettstärke in mm">
+        <input id="inSafe" type="number" inputmode="decimal" min="0.5" max="50" step="any" aria-label="Sichere Höhe in mm">
+      </div>
+    </div>
+    <div class="row inline"><button class="btn" id="btnTools" type="button">Werkzeugliste</button><button class="btn" id="btnRel" type="button">Relief aus Bild…</button></div>
+    <label class="row check"><input id="cbSnap" type="checkbox"><span>Auf 1 mm einrasten</span></label>
+    <label class="row check"><input id="cbPerp" type="checkbox"><span>Linie rechtwinklig an Linie ansetzen</span></label>
+    <div class="row inline">
+      <button class="btn" id="btnCal2" type="button">Maßstab kalibrieren</button>
+      <button class="btn danger" id="btnClear" type="button">Zeichnung leeren</button>
+    </div>
+    <div class="row end"><button class="btn primary" id="btnSetClose" type="button">Fertig</button></div>
+  </div>
+</div>
+
+<div class="modal" id="mText" hidden>
+  <div class="sheetp" role="dialog" aria-modal="true" aria-labelledby="tText">
+    <h2 id="tText">Text</h2>
+    <div class="dimgrid">
+      <div class="row" style="grid-column:1/-1"><span class="lbl">Text</span><input id="txVal" type="text" maxlength="60" autocomplete="off" style="width:100%;min-height:40px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--ink);font:16px var(--font-mono)"></div>
+      <label class="row" style="grid-column:1/-1"><span class="lbl">Schrift</span><select class="sel" id="txMode"><option value="line">Strich (Gravur auf Linie)</option><option value="area">Fläche (Tasche / V-Carve, fett)</option></select></label>
+      <div class="row"><span class="lbl">Höhe (mm)</span><input id="txH" type="number" inputmode="decimal" min="2" step="1" value="10"></div>
+      <div class="row"><span class="lbl">Abstand</span><input id="txGap" type="number" inputmode="decimal" min="0" step="0.1" value="1.4"></div>
+    </div>
+    <div class="err" id="txErr" role="alert"></div>
+    <div class="row end">
+      <button class="btn" id="txCancel" type="button">Abbrechen</button>
+      <button class="btn primary" id="txOk" type="button">Einfügen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="mRel" hidden>
+  <div class="sheetp" role="dialog" aria-modal="true" aria-labelledby="tRel">
+    <h2 id="tRel">Relief aus Graustufenbild</h2>
+    <div class="row"><input id="rlFile" type="file" accept="image/*" style="width:100%;min-height:40px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--ink);font:16px var(--font-mono)"></div>
+    <div class="row inline"><canvas id="rlPrev" width="120" height="60" style="border:1px solid var(--border);border-radius:6px"></canvas><span class="mono">Höhe: <b id="rlH">–</b><br>weiß = hoch, schwarz = tief</span></div>
+    <div class="dimgrid">
+      <label class="row"><span class="lbl">Breite mm</span><input id="rlW" type="number" step="any" inputmode="decimal" value="80"></label>
+      <label class="row"><span class="lbl">Tiefe mm</span><input id="rlD" type="number" step="any" inputmode="decimal" value="3"></label>
+      <label class="row"><span class="lbl">Position X mm</span><input id="rlX" type="number" step="any" inputmode="decimal" value="0"></label>
+      <label class="row"><span class="lbl">Position Y mm</span><input id="rlY" type="number" step="any" inputmode="decimal" value="0"></label>
+      <label class="row" style="grid-column:1/-1"><span class="lbl">Werkzeug (Kugelfräser)</span><select class="sel" id="rlTool"></select></label>
+      <label class="row"><span class="lbl">Zeilenabstand mm</span><input id="rlStep" type="number" step="any" inputmode="decimal" value="0.3"></label>
+      <label class="row"><span class="lbl">Zustellung Schruppen</span><input id="rlZs" type="number" step="any" inputmode="decimal" value="1"></label>
+      <label class="row"><span class="lbl">Aufmaß Schlichten</span><input id="rlAllow" type="number" step="any" inputmode="decimal" value="0.2"></label>
+    </div>
+    <label class="row check"><input id="rlRough" type="checkbox" checked><span>Vorher schruppen</span></label>
+    <label class="row check"><input id="rlInv" type="checkbox"><span>Invertieren (schwarz = hoch)</span></label>
+    <div class="err" id="rlErr" role="alert"></div>
+    <div class="row end">
+      <button class="btn" id="rlCancel" type="button">Abbrechen</button>
+      <button class="btn primary" id="rlOk" type="button">G-Code erzeugen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="mDim" hidden>
+  <div class="sheetp" role="dialog" aria-modal="true" aria-labelledby="tDim">
+    <h2 id="tDim">Maße</h2>
+    <div class="dimgrid" id="dimFields"></div>
+    <div class="err" id="dimErr" role="alert"></div>
+    <div class="row end">
+      <button class="btn" id="dimCancel" type="button">Abbrechen</button>
+      <button class="btn primary" id="dimOk" type="button">Übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="mTools" hidden>
+  <div class="sheetp" role="dialog" aria-modal="true" aria-labelledby="tTools">
+    <h2 id="tTools">Werkzeugliste</h2>
+    <select class="sel" id="toolSel" aria-label="Werkzeug"></select>
+    <div class="dimgrid">
+      <label class="row"><span class="lbl">Name</span><input id="tName" type="text"></label>
+      <label class="row"><span class="lbl">Art</span><select class="sel" id="tKind"><option value="flat">Flachfräser</option><option value="v">Kegelfräser (V)</option><option value="ball">Kugelfräser</option></select></label>
+      <label class="row"><span class="lbl">Durchmesser mm</span><input id="tD" type="number" step="any" inputmode="decimal"></label>
+      <label class="row" id="tVrow"><span class="lbl">Winkel ° / Spitze mm</span><input id="tAng" type="number" step="any" inputmode="decimal"><input id="tTip" type="number" step="any" inputmode="decimal"></label>
+      <label class="row"><span class="lbl">Zustellung mm</span><input id="tStep" type="number" step="any" inputmode="decimal"></label>
+      <label class="row"><span class="lbl">Vorschub mm/min</span><input id="tFeed" type="number" step="any" inputmode="decimal"></label>
+      <label class="row"><span class="lbl">Drehzahl S</span><input id="tRpm" type="number" step="any" inputmode="decimal"></label>
+    </div>
+    <div class="row inline">
+      <button class="btn" id="tNew" type="button">Neues Werkzeug</button>
+      <button class="btn danger" id="tDel" type="button">Löschen</button>
+    </div>
+    <div class="row end"><button class="btn primary" id="tClose" type="button">Fertig</button></div>
+  </div>
+</div>
+
+<div class="modal" id="mCut" hidden>
+  <div class="sheetp" role="dialog" aria-modal="true" aria-labelledby="tCut">
+    <h2 id="tCut">Fräsen</h2>
+    <div class="row"><span class="lbl">Werkzeug</span><select class="sel" id="cutTool"></select></div>
+    <div class="row"><span class="lbl">Bahn</span>
+      <div class="seg" id="segSide">
+        <button type="button" data-v="out" aria-pressed="true">Außen</button>
+        <button type="button" data-v="in" aria-pressed="false">Innen</button>
+        <button type="button" data-v="on" aria-pressed="false">Auf Linie</button>
+      </div>
+    </div>
+    <div class="row"><span class="lbl">Tiefe</span>
+      <div class="seg" id="segMode">
+        <button type="button" data-v="through" aria-pressed="true">Durchgehend</button>
+        <button type="button" data-v="engrave" aria-pressed="false">Gravur</button>
+        <button type="button" data-v="pocket" aria-pressed="false">Tasche</button>
+        <button type="button" data-v="vcarve" aria-pressed="false">V-Carve</button>
+      </div>
+    </div>
+    <label class="row" id="cutDepthRow"><span class="lbl">Tiefe mm</span><input id="cutDepth" type="number" step="any" inputmode="decimal"></label>
+    <div id="tabRows">
+      <label class="row"><span class="lbl">Haltestege (Anzahl)</span><input id="cutTabs" type="number" min="0" max="12" step="1" inputmode="numeric"></label>
+      <label class="row"><span class="lbl">Steg Breite mm</span><input id="cutTabW" type="number" step="any" inputmode="decimal"></label>
+      <label class="row"><span class="lbl">Steg Höhe mm</span><input id="cutTabH" type="number" step="any" inputmode="decimal"></label>
+    </div>
+    <div class="mono" id="cutHint"></div>
+    <div class="err" id="cutErr" role="alert"></div>
+    <div class="row end">
+      <button class="btn" id="cutCancel" type="button">Abbrechen</button>
+      <button class="btn primary" id="cutOk" type="button">Übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="mGc" hidden>
+  <div class="sheetp" role="dialog" aria-modal="true" aria-labelledby="tGc">
+    <h2 id="tGc">G-Code für GRBL</h2>
+    <div class="warnbox" id="gcWarn" role="alert"></div>
+    <label class="row check"><input id="cbSpin" type="checkbox"><span>Spindel mit M3/M5 steuern</span></label>
+    <textarea id="gcOut" readonly aria-label="G-Code"></textarea>
+    <div class="mono" id="gcInfo"></div>
+    <div class="row inline">
+      <button class="btn" id="gcCopy" type="button">Kopieren</button>
+      <button class="btn primary" id="gcSave" type="button">Datei laden</button>
+      <button class="btn" id="gcSend" type="button">An Maschine</button>
+      <button class="btn" id="gcClose" type="button">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="mSend" hidden>
+  <div class="sheetp wide" role="dialog" aria-modal="true" aria-labelledby="tSend">
+    <div class="sdbar"><h2 id="tSend" style="flex:1">Maschine (GRBL)</h2>
+      <select class="sel" id="sdBaud" style="width:auto" aria-label="Baudrate"><option>115200</option><option>250000</option><option>57600</option><option>9600</option></select>
+      <button class="btn primary" id="sdConn" type="button">Verbinden</button>
+      <span class="sdstate off" id="sdState">getrennt</span>
+      <button class="btn" id="sdClose" type="button">Schließen</button>
+    </div>
+    <div class="snd">
+      <div class="col">
+        <div class="dro">
+          <span class="h"></span><span class="h" style="text-align:right">Werkstück</span><span class="h" style="text-align:right">Maschine</span>
+          <span class="ax">X</span><span class="v" id="dwX">–</span><span class="v m" id="dmX">–</span>
+          <span class="ax">Y</span><span class="v" id="dwY">–</span><span class="v m" id="dmY">–</span>
+          <span class="ax">Z</span><span class="v" id="dwZ">–</span><span class="v m" id="dmZ">–</span>
+        </div>
+        <div class="mono" id="sdFS">Vorschub 0 · Spindel 0</div>
+        <canvas id="sdCv"></canvas>
+        <progress id="sdProg" value="0" max="1"></progress>
+        <div class="mono" id="sdInfo">Kein G-Code geladen.</div>
+        <div class="sdrow">
+          <button class="btn" id="sdLoad" type="button">Aus Zeichnung</button>
+          <button class="btn" id="sdFile" type="button">Datei…</button>
+          <input type="file" id="sdFileIn" accept=".nc,.gcode,.gc,.txt,.ngc,.tap" hidden>
+        </div>
+        <div class="sdrow">
+          <button class="btn primary" id="sdStart" type="button">Start</button>
+          <button class="btn" id="sdPause" type="button">Pause</button>
+          <button class="btn danger" id="sdStop" type="button">Stopp</button>
+        </div>
+      </div>
+      <div class="col">
+        <div class="jogpad">
+          <button class="btn" data-j="Y+" style="grid-column:2;grid-row:1" aria-label="Y plus">Y+</button>
+          <button class="btn" data-j="X-" style="grid-column:1;grid-row:2" aria-label="X minus">X−</button>
+          <button class="btn" id="sdJogStop" style="grid-column:2;grid-row:2;font-size:12px" type="button">Stopp</button>
+          <button class="btn" data-j="X+" style="grid-column:3;grid-row:2" aria-label="X plus">X+</button>
+          <button class="btn" data-j="Y-" style="grid-column:2;grid-row:3" aria-label="Y minus">Y−</button>
+          <button class="btn" data-j="Z+" style="grid-column:4;grid-row:1" aria-label="Z plus">Z+</button>
+          <button class="btn" data-j="Z-" style="grid-column:4;grid-row:3" aria-label="Z minus">Z−</button>
+        </div>
+        <div class="sdrow"><span class="lbl">Schritt mm</span>
+          <button class="mini" data-s="0.1" type="button">0,1</button><button class="mini" data-s="1" type="button">1</button><button class="mini" data-s="10" type="button">10</button><button class="mini" data-s="50" type="button">50</button>
+          <input type="number" id="sdStep" value="1" min="0.01" step="0.1" aria-label="Schritt mm"></div>
+        <div class="sdrow"><span class="lbl">Vorschub</span><input type="number" id="sdFeed" value="800" min="1" step="50" aria-label="Jog-Vorschub mm/min"><span class="mono">mm/min · Pfeiltasten, Bild↑/↓ = Z</span></div>
+        <div class="sdrow"><span class="lbl">Nullpunkt</span>
+          <button class="mini" data-z="X0" type="button">X=0</button><button class="mini" data-z="Y0" type="button">Y=0</button><button class="mini" data-z="Z0" type="button">Z=0</button><button class="mini" data-z="X0 Y0" type="button">XY=0</button><button class="mini" data-z="X0 Y0 Z0" type="button">Alle=0</button></div>
+        <div class="sdrow"><span class="lbl">Fahre</span><button class="mini" id="sdGoXY" type="button">zu X0 Y0</button><button class="mini" id="sdGoZ" type="button">zu Z0</button><button class="mini" id="sdZup" type="button">Z +5</button></div>
+        <div class="sdrow"><span class="lbl">Spindel</span><input type="number" id="sdS" value="10000" min="0" step="1000" aria-label="Drehzahl"><button class="mini" id="sdM3" type="button">An</button><button class="mini" id="sdM5" type="button">Aus</button></div>
+        <div class="sdrow"><button class="mini" data-c="$H" type="button">Referenzfahrt $H</button><button class="mini" data-c="$X" type="button">Entsperren $X</button><button class="mini" id="sdReset" type="button">Reset</button><button class="mini" data-c="$$" type="button">$$</button></div>
+        <div id="sdLog" role="log"></div>
+        <div class="sdrow"><input type="text" id="sdCmd" placeholder="Befehl, Enter sendet" autocomplete="off" style="flex:1"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="mCal" hidden>
+  <div class="sheetp" role="dialog" aria-modal="true" aria-labelledby="tCal">
+    <h2 id="tCal">Maßstab kalibrieren</h2>
+    <p class="hint">Lege ein Lineal an den Balken und ändere die Länge, bis er genau <b id="calRef">50</b> mm misst. Die Striche liegen alle 10 mm.</p>
+    <div class="seg" id="segRef">
+      <button type="button" data-v="20" aria-pressed="false">20 mm</button>
+      <button type="button" data-v="50" aria-pressed="true">50 mm</button>
+      <button type="button" data-v="100" aria-pressed="false">100 mm</button>
+    </div>
+    <div class="calwrap" id="calwrap"><div class="calbar" id="calbar"></div></div>
+    <div class="calctl">
+      <button class="btn" id="calMinus" type="button" aria-label="Kürzer">−</button>
+      <input id="calRange" type="range" min="40" max="600" step="0.5" aria-label="Balkenlänge">
+      <button class="btn" id="calPlus" type="button" aria-label="Länger">+</button>
+    </div>
+    <div class="mono" id="calOut"></div>
+    <div class="row end">
+      <button class="btn" id="calCancel" type="button">Abbrechen</button>
+      <button class="btn primary" id="calOk" type="button">Übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d'), stage = $('#stage');
+const DEG = Math.PI / 180, R = 18;
+const MONO = "'IBM Plex Mono', ui-monospace, Menlo, monospace";
+const POLY = { tri: 3, pent: 5, hex: 6 };
+const KEY = 'cnc-zeichen-app-v1';
+const THROUGH_EXTRA = 0.5; /* Ausschneiden: so viel mm tiefer als das Brett, damit es sauber durchtrennt */
+const MAX_DEPTH = 100; /* Taschen/Gravuren dürfen tiefer sein als das Brett (Opferplatte) */
+
+/* Zustand. Weltkoordinaten in mm, Ursprung unten links, y zeigt nach oben (wie die Maschine). */
+const S = { objs: [], nextId: 1, sel: null, tool: 'select', ppm: innerWidth < 500 ? 6.4 : 3.78,
+            origin: 'corner', snap: true, perp: false, aw: 150, ah: 150, multi: false, chain: false, sels: [],
+            board: 5, safeZ: 5, spindle: true, nextTool: 2, tools: [{ id: 1, name: 'Fräser 2 mm', d: 2, feed: 300, rpm: 10000, step: 0.5 }] };
+const V = { s: 2, ox: R + 10, oy: 300 };   /* Pixel pro mm, Bildschirmposition von (0,0) */
+let W = 0, H = 0, dpr = 1, draft = null, hover = null, marks = [], noteText = '', noteT = 0, lastArc = null;
+const SNAPPX = 16;
+let hist = [], hi = -1;
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function f(n) { let t = (Math.round(n * 10) / 10).toFixed(1).replace('.', ','); return t.endsWith(',0') ? t.slice(0, -2) : t; }
+const OX = () => S.origin === 'center' ? S.aw / 2 : 0;
+const OY = () => S.origin === 'center' ? S.ah / 2 : 0;
+let pvOn = false, pvKey = '', pvMoves = [], pvInfo = '';
+let pv3 = false, pvYaw = -0.6, pvPit = 0.9, pvZoom = 1, pvZex = 1, pvPanX = 0, pvPanY = 0;
+let pvSim = true, pvBusy = false, pvH = null, pvHFor = null, pvHk = '', pvHc = 1, pvHnx = 0, pvHny = 0, pvOff = null;
+const X = x => V.ox + x * V.s, Y = y => V.oy - y * V.s;
+const toW = p => ({ x: (p.x - V.ox) / V.s, y: (V.oy - p.y) / V.s });
+const snx = v => S.snap ? Math.round(v - OX()) + OX() : v;
+const sny = v => S.snap ? Math.round(v - OY()) + OY() : v;
+const rnd = v => S.snap ? Math.round(v) : v;
+
+/* ---------- Speichern ---------- */
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ objs: S.objs, nextId: S.nextId, ppm: S.ppm, origin: S.origin, snap: S.snap, aw: S.aw, ah: S.ah, board: S.board, safeZ: S.safeZ, spindle: S.spindle, tools: S.tools, nextTool: S.nextTool })); } catch (e) {}
+}
+function load() {
+  try {
+    const t = localStorage.getItem(KEY); if (!t) return false;
+    const d = JSON.parse(t); if (!d || !Array.isArray(d.objs)) return false;
+    S.objs = d.objs; S.nextId = d.nextId || (d.objs.reduce((m, o) => Math.max(m, o.id), 0) + 1);
+    if (d.ppm > 0) S.ppm = d.ppm;
+    S.origin = d.origin === 'center' ? 'center' : 'corner';
+    S.snap = d.snap !== false;
+    if (d.aw > 0) S.aw = d.aw; if (d.ah > 0) S.ah = d.ah;
+    S.spindle = d.spindle !== false;
+    if (d.board > 0) S.board = d.board; if (d.safeZ > 0) S.safeZ = d.safeZ;
+    if (Array.isArray(d.tools) && d.tools.length) { S.tools = d.tools; S.nextTool = d.nextTool || (d.tools.reduce((m, q) => Math.max(m, q.id), 0) + 1); }
+    return true;
+  } catch (e) { return false; }
+}
+const snapshot = () => JSON.stringify({ objs: S.objs, nextId: S.nextId });
+function commit() {
+  const s = snapshot(); if (s === hist[hi]) { updateUI(); return; }
+  hist = hist.slice(0, hi + 1); hist.push(s); hi = hist.length - 1;
+  if (hist.length > 100) { hist.shift(); hi--; }
+  save(); updateUI();
+}
+function restore(i) {
+  const d = JSON.parse(hist[i]); S.objs = d.objs; S.nextId = d.nextId; hi = i;
+  if (!S.objs.some(o => o.id === S.sel)) S.sel = null;
+  save(); draw(); updateUI();
+}
+
+/* ---------- Geometrie ---------- */
+function verts(o) {
+  if (o.type === 'poly') {
+    const a = [];
+    for (let i = 0; i < o.n; i++) { const t = (o.rot + i * 360 / o.n) * DEG; a.push([o.cx + o.r * Math.cos(t), o.cy + o.r * Math.sin(t)]); }
+    return a;
+  }
+  if (o.type === 'rect') {
+    const c = Math.cos(o.rot * DEG), s = Math.sin(o.rot * DEG), hw = o.w / 2, hh = o.h / 2;
+    return [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([x, y]) => [o.cx + x * c - y * s, o.cy + x * s + y * c]);
+  }
+  if (o.type === 'line') return [[o.x1, o.y1], [o.x2, o.y2]];
+  if (o.type === 'arc') return [[o.cx + o.r * Math.cos(o.a1 * DEG), o.cy + o.r * Math.sin(o.a1 * DEG)], [o.cx + o.r * Math.cos(o.a2 * DEG), o.cy + o.r * Math.sin(o.a2 * DEG)]];
+  return [];
+}
+const center = o => o.type === 'line' ? [(o.x1 + o.x2) / 2, (o.y1 + o.y2) / 2] : [o.cx, o.cy];
+function translate(o, dx, dy) {
+  if (o.type === 'line') { o.x1 += dx; o.x2 += dx; o.y1 += dy; o.y2 += dy; }
+  else { o.cx += dx; o.cy += dy; if (o.type === 'arc' && o.px !== undefined) { o.px += dx; o.py += dy; } }
+}
+function rotate(o, deg) {
+  if (o.type === 'poly' || o.type === 'rect') o.rot = (((o.rot + deg) % 360) + 360) % 360;
+  else if (o.type === 'line') {
+    const c = center(o), t = deg * DEG, co = Math.cos(t), si = Math.sin(t);
+    [['x1', 'y1'], ['x2', 'y2']].forEach(([kx, ky]) => {
+      const dx = o[kx] - c[0], dy = o[ky] - c[1];
+      o[kx] = c[0] + dx * co - dy * si; o[ky] = c[1] + dx * si + dy * co;
+    });
+  }
+  clean(o);
+}
+function clean(o) { for (const k in o) if (typeof o[k] === 'number') o[k] = Math.round(o[k] * 1e6) / 1e6; return o; }
+function dseg(x, y, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+  const t = l2 ? clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l2, 0, 1) : 0;
+  return Math.hypot(x - (a[0] + t * dx), y - (a[1] + t * dy));
+}
+function inPoly(v, x, y) {
+  let c = false;
+  for (let i = 0, j = v.length - 1; i < v.length; j = i++) {
+    const [xi, yi] = v[i], [xj, yj] = v[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+function hit(o, x, y, tol) {
+  if (o.type === 'circle') return Math.hypot(x - o.cx, y - o.cy) <= o.r + tol;
+  if (o.type === 'arc') {
+    if (Math.abs(Math.hypot(x - o.cx, y - o.cy) - o.r) > tol) return false;
+    const rel = ((Math.atan2(y - o.cy, x - o.cx) / DEG - o.a1) % 360 + 360) % 360;
+    return rel <= sweep(o);
+  }
+  const v = verts(o);
+  if (o.type === 'line') return dseg(x, y, v[0], v[1]) <= tol;
+  if (inPoly(v, x, y)) return true;
+  for (let i = 0; i < v.length; i++) if (dseg(x, y, v[i], v[(i + 1) % v.length]) <= tol) return true;
+  return false;
+}
+function pick(w) {
+  const tol = 14 / V.s;
+  for (let i = S.objs.length - 1; i >= 0; i--) if (hit(S.objs[i], w.x, w.y, tol)) return S.objs[i];
+  return null;
+}
+const selObj = () => S.objs.find(o => o.id === S.sel) || null;
+/* Auswahl: S.sel = Hauptobjekt, S.sels = alle gewählten (kann veraltet sein, dann gilt nur S.sel). */
+function selIds() {
+  if (S.sel == null || !selObj()) return [];
+  const ids = S.sels.includes(S.sel) ? S.sels.filter(i => S.objs.some(o => o.id === i)) : [S.sel];
+  return ids.length ? ids : [S.sel];
+}
+/* Zusammenhängende Linien und Bögen (Endpunkte näher als 0,01 mm). */
+function chainIds(o) {
+  if (o.type !== 'line' && o.type !== 'arc') return [o.id];
+  const items = S.objs.filter(q => q.type === 'line' || q.type === 'arc'), got = new Set([o.id]), todo = [o];
+  const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01;
+  while (todo.length) {
+    const c = todo.pop(), cv_ = verts(c);
+    for (const q of items) if (!got.has(q.id) && (q.g || 0) === (o.g || 0) && verts(q).some(pt => cv_.some(r => near(pt, r)))) { got.add(q.id); todo.push(q); }
+  }
+  return [...got];
+}
+
+/* Einrasten an vorhandenen Eckpunkten (Linienenden, Ecken von Vielecken und Vierecken). */
+function snapPt(w, skip) {
+  let best = null, bd = SNAPPX / V.s;
+  for (const o of S.objs) {
+    if (o.type === 'circle') continue;
+    for (const p of verts(o)) {
+      if (skip && Math.hypot(p[0] - skip[0], p[1] - skip[1]) < 1e-6) continue;
+      const d = Math.hypot(p[0] - w.x, p[1] - w.y);
+      if (d < bd) { bd = d; best = { x: p[0], y: p[1] }; }
+    }
+  }
+  return best;
+}
+/* Lotfußpunkt: Endpunkt einer neuen Linie rechtwinklig auf eine bestehende Linie (nur mitten auf der Linie, nicht an Anfang/Ende). */
+function perpPt(a, w) {
+  let best = null, bd = SNAPPX * 1.5 / V.s;
+  for (const o of S.objs) {
+    if (o.type !== 'line') continue;
+    const dx = o.x2 - o.x1, dy = o.y2 - o.y1, L2 = dx * dx + dy * dy;
+    if (L2 < 1e-9) continue;
+    const t = ((a.x - o.x1) * dx + (a.y - o.y1) * dy) / L2;
+    if (t <= 0.001 || t >= 0.999) continue;
+    const px = o.x1 + t * dx, py = o.y1 + t * dy;
+    if (Math.hypot(px - a.x, py - a.y) < 1e-6) continue;
+    const tw = Math.max(0, Math.min(1, ((w.x - o.x1) * dx + (w.y - o.y1) * dy) / L2));
+    const d = Math.hypot(o.x1 + tw * dx - w.x, o.y1 + tw * dy - w.y); /* Abstand Cursor zur Linie */
+    if (d < bd) { bd = d; best = { x: px, y: py }; }
+  }
+  return best;
+}
+/* Bogen (Radius): Ecke aus zwei Linien verrunden. Bogen läuft gegen den Uhrzeigersinn von a1 nach a2. */
+const sweep = o => (((o.a2 - o.a1) % 360) + 360) % 360;
+function arcPts(o) {
+  const pts = verts(o), sw = sweep(o);
+  for (const a of [0, 90, 180, 270]) if ((((a - o.a1) % 360) + 360) % 360 <= sw) pts.push([o.cx + o.r * Math.cos(a * DEG), o.cy + o.r * Math.sin(a * DEG)]);
+  return pts;
+}
+function corners() {
+  const m = new Map();
+  for (const o of S.objs) if (o.type === 'line') [1, 2].forEach(k => {
+    const key = Math.round(o['x' + k] * 1000) + ',' + Math.round(o['y' + k] * 1000);
+    if (!m.has(key)) m.set(key, { p: [o['x' + k], o['y' + k]], ends: [] });
+    m.get(key).ends.push({ id: o.id, k });
+  });
+  return [...m.values()].filter(c => c.ends.length === 2 && c.ends[0].id !== c.ends[1].id);
+}
+function filletGeom(P, A, B, r) {
+  let ux = A[0] - P[0], uy = A[1] - P[1], vx = B[0] - P[0], vy = B[1] - P[1];
+  const lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy);
+  if (lu < 1e-6 || lv < 1e-6) return { err: 'Eine der Linien ist zu kurz.' };
+  ux /= lu; uy /= lu; vx /= lv; vy /= lv;
+  const th = Math.acos(clamp(ux * vx + uy * vy, -1, 1));
+  if (th < 0.02 || th > Math.PI - 0.02) return { err: 'Die Linien liegen auf einer Geraden, da gibt es keine Ecke.' };
+  const half = th / 2, t = r / Math.tan(half), lim = Math.min(lu, lv);
+  if (t > lim - 1e-6) return { err: 'Radius zu groß. Maximal ' + f(Math.floor(lim * Math.tan(half) * 10) / 10) + ' mm bei dieser Ecke.' };
+  const bx = ux + vx, by = uy + vy, bl = Math.hypot(bx, by), dC = r / Math.sin(half);
+  const C = [P[0] + bx / bl * dC, P[1] + by / bl * dC];
+  const T1 = [P[0] + ux * t, P[1] + uy * t], T2 = [P[0] + vx * t, P[1] + vy * t];
+  const aA = Math.atan2(T1[1] - C[1], T1[0] - C[0]) / DEG, aB = Math.atan2(T2[1] - C[1], T2[0] - C[0]) / DEG;
+  const d = ((aB - aA + 540) % 360) - 180, nm = a => ((a % 360) + 360) % 360;
+  return { T1, T2, C, a1: nm(d > 0 ? aA : aB), a2: nm(d > 0 ? aB : aA) };
+}
+function note(t) {
+  noteText = t; clearTimeout(noteT);
+  noteT = setTimeout(() => { noteText = ''; updateUI(); }, 3500); updateUI();
+}
+const readR = () => parseFloat(String($('#inR').value).replace(',', '.'));
+function filletCorner(c, r, arcId) {
+  const l1 = S.objs.find(o => o.id === c.ends[0].id), l2 = S.objs.find(o => o.id === c.ends[1].id);
+  const k1 = c.ends[0].k, k2 = c.ends[1].k;
+  const A = k1 === 1 ? [l1.x2, l1.y2] : [l1.x1, l1.y1], B = k2 === 1 ? [l2.x2, l2.y2] : [l2.x1, l2.y1];
+  const g = filletGeom(c.p, A, B, r);
+  if (g.err) { note(g.err); return false; }
+  l1['x' + k1] = g.T1[0]; l1['y' + k1] = g.T1[1]; l2['x' + k2] = g.T2[0]; l2['y' + k2] = g.T2[1];
+  clean(l1); clean(l2);
+  const arc = clean({ id: arcId || S.nextId++, type: 'arc', cx: g.C[0], cy: g.C[1], r, a1: g.a1, a2: g.a2, px: c.p[0], py: c.p[1] });
+  S.objs.push(arc); S.sel = arc.id; commit(); draw(); return true;
+}
+function cornerTap(w) {
+  let best = null, bd = 24 / V.s;
+  for (const c of corners()) { const d = Math.hypot(c.p[0] - w.x, c.p[1] - w.y); if (d < bd) { bd = d; best = c; } }
+  const r = readR();
+  if (!best) { openFillet(w, r); return; }
+  fl1 = null;
+  if (!(r >= 0.5)) { note('Gib einen Radius von mindestens 0,5 mm ein.'); return; }
+  filletCorner(best, r);
+}
+/* Radius zwischen zwei offenen Linien: erst Linie 1, dann Linie 2 antippen. Beide werden bis zum Schnittpunkt verlängert/gekürzt. */
+let fl1 = null;
+function openFillet(w, r) {
+  const tol = 14 / V.s;
+  const ln = S.objs.filter(o => o.type === 'line' && hit(o, w.x, w.y, tol)).pop();
+  if (!ln) { fl1 = null; note('Tippe auf eine Ecke oder nacheinander auf zwei Linien.'); return; }
+  if (!(r >= 0.5)) { note('Gib einen Radius von mindestens 0,5 mm ein.'); return; }
+  if (!fl1 || fl1.id === ln.id || !S.objs.includes(fl1)) { fl1 = ln; S.sel = ln.id; note('Linie 1 gewählt. Tippe jetzt die zweite Linie.'); draw(); return; }
+  const a = fl1, b = ln; fl1 = null;
+  const dx1 = a.x2 - a.x1, dy1 = a.y2 - a.y1, dx2 = b.x2 - b.x1, dy2 = b.y2 - b.y1, den = dx1 * dy2 - dy1 * dx2;
+  if (Math.abs(den) < 1e-9) { note('Die Linien sind parallel, da gibt es keinen Schnittpunkt.'); S.sel = null; draw(); return; }
+  const t = ((b.x1 - a.x1) * dy2 - (b.y1 - a.y1) * dx2) / den, P = [a.x1 + t * dx1, a.y1 + t * dy1];
+  const backup = JSON.stringify(S.objs), far = (q, k) => Math.hypot(q['x' + k] - P[0], q['y' + k] - P[1]);
+  const ends = [a, b].map(q => (far(q, 1) <= far(q, 2) ? 1 : 2));
+  [a, b].forEach((q, i) => { q['x' + ends[i]] = P[0]; q['y' + ends[i]] = P[1]; });
+  if (!filletCorner({ p: P, ends: [{ id: a.id, k: ends[0] }, { id: b.id, k: ends[1] }] }, r)) { S.objs = JSON.parse(backup); S.sel = null; draw(); }
+}
+function changeArc() {
+  const o = selObj(); if (!o || o.type !== 'arc') return;
+  const r = readR(); if (!(r >= 0.5)) { note('Gib einen Radius von mindestens 0,5 mm ein.'); return; }
+  const backup = JSON.stringify(S.objs), id = o.id, ends = verts(o);
+  const find = pt => { for (const q of S.objs) if (q.type === 'line') for (const k of [1, 2]) if (Math.hypot(q['x' + k] - pt[0], q['y' + k] - pt[1]) < 1e-3) return { id: q.id, k }; return null; };
+  const e1 = find(ends[0]), e2 = find(ends[1]);
+  if (o.px === undefined || !e1 || !e2 || e1.id === e2.id) { note('Der Bogen hängt nicht mehr an zwei Linien.'); return; }
+  const P = [o.px, o.py];
+  S.objs = S.objs.filter(q => q.id !== id);
+  for (const e of [e1, e2]) { const q = S.objs.find(z => z.id === e.id); q['x' + e.k] = P[0]; q['y' + e.k] = P[1]; }
+  if (!filletCorner({ p: P, ends: [e1, e2] }, r, id)) { S.objs = JSON.parse(backup); S.sel = id; draw(); updateUI(); }
+}
+/* ---------- Text: Einzelstrich-Schrift (Raster 4 x 6, y nach oben). Striche "x,y x,y ..." getrennt durch ";" ---------- */
+const FONT = {
+  A: [4, '0,0 2,6 4,0;0.8,2.4 3.2,2.4'], B: [4, '0,0 0,6 3,6 4,5 4,4 3,3 0,3;3,3 4,2 4,1 3,0 0,0'],
+  C: [4, '4,5 3,6 1,6 0,5 0,1 1,0 3,0 4,1'], D: [4, '0,0 0,6 2.5,6 4,4.5 4,1.5 2.5,0 0,0'],
+  E: [4, '4,6 0,6 0,0 4,0;0,3 3,3'], F: [4, '4,6 0,6 0,0;0,3 3,3'],
+  G: [4, '4,5 3,6 1,6 0,5 0,1 1,0 3,0 4,1 4,3 2,3'], H: [4, '0,0 0,6;4,0 4,6;0,3 4,3'],
+  I: [0, '0,0 0,6'], J: [4, '4,6 4,1 3,0 1,0 0,1'], K: [4, '0,0 0,6;4,6 0,2.5;1.2,3.7 4,0'],
+  L: [4, '0,6 0,0 4,0'], M: [4, '0,0 0,6 2,3 4,6 4,0'], N: [4, '0,0 0,6 4,0 4,6'],
+  O: [4, '1,0 3,0 4,1 4,5 3,6 1,6 0,5 0,1 1,0'], P: [4, '0,0 0,6 3,6 4,5 4,4 3,3 0,3'],
+  Q: [4, '1,0 3,0 4,1 4,5 3,6 1,6 0,5 0,1 1,0;2.5,2 4,0'], R: [4, '0,0 0,6 3,6 4,5 4,4 3,3 0,3;2,3 4,0'],
+  S: [4, '4,5 3,6 1,6 0,5 0,4 1,3 3,3 4,2 4,1 3,0 1,0 0,1'], T: [4, '0,6 4,6;2,6 2,0'],
+  U: [4, '0,6 0,1 1,0 3,0 4,1 4,6'], V: [4, '0,6 2,0 4,6'], W: [4, '0,6 1,0 2,3 3,0 4,6'],
+  X: [4, '0,0 4,6;0,6 4,0'], Y: [4, '0,6 2,3 4,6;2,3 2,0'], Z: [4, '0,6 4,6 0,0 4,0'],
+  0: [4, '1,0 3,0 4,1 4,5 3,6 1,6 0,5 0,1 1,0;0.8,1 3.2,5'], 1: [3, '0.5,5 1.5,6 1.5,0;0,0 3,0'],
+  2: [4, '0,5 1,6 3,6 4,5 4,4 0,0 4,0'], 3: [4, '0,5 1,6 3,6 4,5 4,4 3,3 1.5,3;3,3 4,2 4,1 3,0 1,0 0,1'],
+  4: [4, '3,0 3,6 0,2 4,2'], 5: [4, '4,6 0,6 0,3 3,3 4,2 4,1 3,0 1,0 0,1'],
+  6: [4, '4,5 3,6 1,6 0,5 0,1 1,0 3,0 4,1 4,2 3,3 0,3'], 7: [4, '0,6 4,6 1.5,0'],
+  8: [4, '1,3 0,4 0,5 1,6 3,6 4,5 4,4 3,3 1,3 0,2 0,1 1,0 3,0 4,1 4,2 3,3'],
+  9: [4, '0,1 1,0 3,0 4,1 4,5 3,6 1,6 0,5 0,4 1,3 4,3'],
+  '.': [0, '0,0 0,0.5'], ',': [0, '0.3,0.5 -0.4,-1'], '-': [3, '0,3 3,3'], '+': [3, '0,3 3,3;1.5,1.5 1.5,4.5'],
+  '/': [3, '0,0 3,6'], ':': [0, '0,1 0,1.5;0,4 0,4.5'], '!': [0, '0,2 0,6;0,0 0,0.5'],
+  '?': [4, '0,5 1,6 3,6 4,5 4,4 2,2.5 2,1.5;2,0 2,0.5'], '(': [1, '1,6.5 0,5 0,1 1,-0.5'], ')': [1, '0,6.5 1,5 1,1 0,-0.5'],
+  '=': [3, '0,2 3,2;0,4 3,4'], '_': [4, '0,-1 4,-1'], "'": [0, '0,6 0,4.5'], '*': [3, '0,1.5 3,4.5;0,4.5 3,1.5;1.5,1 1.5,5']
+};
+const UML = { 'Ä': 'A', 'Ö': 'O', 'Ü': 'U' };
+function textObjsArea(txt, h, gap, x0, y0) {
+  const sc = h / 60, out = []; let cx = x0;
+  for (const ch of txt) {
+    const g = OUTF[ch]; if (!g) { cx += 28 * sc; continue; }
+    for (const c of g[1].split(';')) {
+      if (!c) continue;
+      const P = c.split(' ').map(q => { const a = q.split(','); return [cx + a[0] * sc, y0 + a[1] * sc]; });
+      for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; out.push({ type: 'line', x1: a[0], y1: a[1], x2: b[0], y2: b[1] }); }
+    }
+    cx += g[0] * sc + gap * 10 * sc;
+  }
+  return out;
+}
+function textObjs(txt, h, gap, x0, y0) {
+  if ($('#txMode').value === 'area') return textObjsArea(txt, h, gap, x0, y0);
+  const sc = h / 6, out = [];
+  let cx = x0;
+  txt = txt.replace(/ß/g, 'SS');
+  for (let ch of txt) {
+    ch = ch.toUpperCase();
+    if (ch === ' ') { cx += 3 * sc; continue; }
+    let uml = false; if (UML[ch]) { ch = UML[ch]; uml = true; }
+    const g = FONT[ch]; if (!g) { cx += 3 * sc; continue; }
+    const strokes = g[1].split(';').map(t => t.split(' ').map(q => q.split(',').map(Number)));
+    if (uml) { const w = g[0]; strokes.push([[w * 0.25, 7.3], [w * 0.25, 7.8]], [[w * 0.75, 7.3], [w * 0.75, 7.8]]); }
+    for (const st of strokes) for (let i = 0; i + 1 < st.length; i++) {
+      const a = st[i], b = st[i + 1];
+      out.push({ type: 'line', x1: cx + a[0] * sc, y1: y0 + a[1] * sc, x2: cx + b[0] * sc, y2: y0 + b[1] * sc });
+    }
+    cx += (g[0] + gap) * sc;
+  }
+  return out;
+}
+const OUTF = {"A":[64,"44,11 20,11 16,0 0,0 23,60 41,60 63,0 48,0;24,22 40,22 32,46"],"B":[63,"32,37 36,37 38,40 39,43 38,47 36,48 34,49 23,49 23,37;32,11 37,11 39,12 40,14 41,16 41,18 41,21 40,23 38,25 35,26 23,26 23,11;46,32 50,31 53,28 56,24 57,21 57,17 56,12 54,8 51,4 46,2 37,0 8,0 8,60 31,60 38,60 44,58 49,56 52,53 53,51 54,47 54,43 54,39 52,36 50,34"],"C":[60,"55,3 49,1 45,0 38,-1 32,-1 23,1 19,3 16,5 10,10 6,17 5,21 4,25 4,35 5,39 8,46 10,50 16,55 19,57 27,60 37,61 46,60 55,57 55,44 48,48 42,50 35,50 30,49 27,46 23,43 22,41 21,36 20,30 21,24 22,19 23,17 27,14 30,11 35,10 42,10 48,12 55,16"],"D":[68,"23,48 23,12 32,12 37,13 39,14 41,15 45,18 46,20 48,25 48,33 48,36 46,40 45,42 41,45 37,47 32,48;8,60 28,60 42,59 46,57 50,55 54,53 57,50 60,45 63,40 64,34 64,28 63,22 61,16 59,13 56,9 52,6 48,4 42,1 28,0 8,0"],"E":[56,"8,60 49,60 49,48 23,48 23,37 48,37 48,25 23,25 23,12 50,12 50,0 8,0"],"F":[56,"8,60 49,60 49,48 23,48 23,37 48,37 48,25 23,25 23,0 8,0"],"G":[68,"61,4 56,2 47,0 39,-1 32,-1 23,1 16,5 13,7 8,13 6,17 5,21 4,30 5,39 6,43 8,47 10,50 13,53 20,57 28,60 32,61 39,61 47,60 53,59 59,57 59,44 53,47 44,50 36,50 31,49 27,46 24,43 22,41 21,36 20,30 21,22 23,17 27,14 31,11 33,11 42,10 47,11 47,23 37,23 37,33 61,33"],"H":[69,"8,60 23,60 23,37 46,37 46,60 61,60 61,0 46,0 46,25 23,25 23,0 8,0"],"I":[31,"8,60 23,60 23,0 8,0"],"J":[31,"8,60 23,60 23,6 22,-1 22,-4 19,-9 15,-13 9,-15 6,-16 -5,-16 -5,-5 -1,-5 3,-4 6,-1 7,3"],"K":[64,"8,60 23,60 23,38 45,60 63,60 34,32 66,0 47,0 23,24 23,0 8,0"],"L":[52,"8,60 23,60 23,12 50,12 50,0 8,0"],"M":[82,"8,60 27,60 41,28 55,60 74,60 74,0 60,0 60,44 46,12 36,12 22,44 22,0 8,0"],"N":[69,"8,60 25,60 47,19 47,60 61,60 61,0 44,0 22,41 22,0 8,0"],"O":[70,"35,50 33,50 29,49 27,48 24,45 21,38 20,30 21,22 24,15 27,12 29,11 31,11 35,10 37,10 41,11 45,14 46,15 49,22 50,30 49,38 46,45 43,48 41,49 37,50;35,61 44,60 48,59 55,55 58,53 62,47 64,43 66,35 66,30 66,25 64,17 60,10 58,7 55,5 48,1 44,0 35,-1 26,0 22,1 18,3 12,7 8,13 6,17 5,21 4,30 5,39 6,43 8,47 12,53 18,57 22,59 26,60"],"P":[60,"8,60 33,60 40,59 43,59 49,56 53,53 54,51 56,46 57,40 56,35 54,30 51,26 46,23 40,21 33,21 23,21 23,0 8,0;23,49 23,32 34,32 37,33 39,35 41,38 41,42 40,45 39,47 37,48 34,49"],"Q":[70,"37,-1 26,0 22,1 15,5 10,10 8,13 6,17 4,25 4,35 5,39 8,47 10,50 15,55 18,57 26,60 30,61 40,61 44,60 52,57 55,55 60,50 62,47 64,43 66,35 66,30 65,24 63,15 60,10 56,6 49,1 61,-12 46,-12;35,50 33,50 29,49 27,48 24,45 21,38 20,30 21,21 24,15 27,12 29,11 31,11 35,10 37,10 41,11 45,14 46,15 49,22 50,30 49,38 46,45 43,48 41,49 37,50"],"R":[63,"30,33 35,34 37,36 38,38 39,40 38,45 37,47 34,48 23,49 23,33;23,23 23,0 8,0 8,60 35,60 41,59 47,57 50,55 53,51 54,46 54,40 53,36 50,32 48,30 43,28 45,27 47,26 51,22 62,0 45,0 37,16 34,20 33,22 30,23"],"S":[59,"49,58 49,45 44,47 38,49 29,50 25,49 23,48 21,46 20,44 21,41 23,39 38,35 43,34 47,31 50,29 52,25 53,18 53,15 52,10 49,5 47,4 43,1 40,0 33,-1 27,-1 20,0 14,1 6,3 6,16 12,14 18,12 23,10 28,10 32,10 36,12 38,14 38,17 38,20 36,21 32,23 20,26 15,27 12,30 9,33 7,36 6,42 7,48 7,50 10,55 14,58 16,59 22,61 25,61 37,61"],"T":[56,"0,60 56,60 56,48 36,48 36,0 20,0 20,48 0,48"],"U":[67,"8,60 23,60 23,24 24,18 25,15 26,12 29,11 33,10 37,11 40,12 42,15 43,18 44,24 44,60 59,60 59,24 59,16 56,10 55,7 51,3 48,2 41,0 38,-1 29,-1 22,0 19,2 14,5 12,7 9,13 8,20"],"V":[64,"0,60 16,60 32,16 48,60 63,60 41,0 23,0"],"W":[91,"2,60 17,60 28,16 38,60 53,60 63,16 74,60 88,60 74,0 56,0 45,46 35,0 17,0"],"X":[63,"41,31 62,0 46,0 32,20 18,0 2,0 22,31 2,60 19,60 32,41 45,60 61,60"],"Y":[60,"-1,60 16,60 30,39 43,60 60,60 38,25 38,0 22,0 22,25"],"Z":[60,"5,60 55,60 55,51 23,12 56,12 56,0 4,0 4,9 36,48 5,48"],"a":[56,"27,20 22,20 20,19 19,17 18,15 18,13 19,11 21,9 24,8 28,9 31,10 33,13 34,16 35,20;49,26 49,0 35,0 35,7 30,2 27,0 21,-1 15,-1 9,2 7,4 5,8 4,14 4,18 6,22 9,25 13,27 19,28 35,29 34,32 33,34 31,35 27,36 22,37 16,36 12,35 7,33 7,44 17,46 26,46 33,46 39,44 44,41 47,37 48,32"],"b":[59,"31,9 35,10 38,13 40,17 40,22 40,28 38,32 35,35 31,36 27,35 24,32 22,28 21,22 22,17 24,13 27,10;21,38 24,42 28,44 32,46 36,46 41,45 44,44 48,42 52,37 53,35 55,29 55,22 55,16 53,10 52,8 48,3 46,2 41,0 39,-1 32,-1 27,1 23,4 21,7 21,0 7,0 7,63 21,63"],"c":[49,"43,44 43,32 38,34 34,36 29,36 26,35 23,33 20,30 19,26 19,22 19,19 20,15 23,12 26,10 29,9 35,9 40,11 43,13 43,1 34,-1 26,-1 19,0 16,2 10,5 7,10 5,13 4,19 4,26 4,29 7,35 8,38 13,42 16,43 22,45 26,46 33,46 38,45"],"d":[59,"38,38 38,63 52,63 52,0 38,0 38,7 35,4 32,1 27,-1 20,-1 15,0 13,2 11,3 7,8 5,13 4,16 4,22 4,29 6,35 7,37 11,42 15,44 17,45 23,46 27,46 31,44 34,42;28,9 32,10 35,13 37,17 38,22 37,28 35,32 32,35 28,36 24,35 21,32 19,28 19,22 19,17 21,13 24,10"],"e":[56,"52,23 52,19 18,19 19,14 21,12 23,10 27,9 32,8 38,9 45,11 50,14 50,3 40,0 29,-1 22,0 18,0 13,3 10,5 7,10 5,13 4,16 4,22 4,29 5,32 8,38 10,40 15,43 18,45 21,45 28,46 35,45 38,44 43,42 45,40 47,37 50,32 51,29;37,27 36,31 35,34 32,36 28,37 25,36 22,34 20,31 18,27"],"f":[36,"37,63 37,53 26,53 24,52 23,50 23,45 35,45 35,35 23,35 23,0 9,0 9,35 2,35 2,45 9,45 9,50 10,55 12,58 13,59 16,61 23,62"],"g":[59,"38,8 34,4 31,2 27,0 23,0 20,0 15,2 11,5 7,9 5,14 4,17 4,23 4,29 6,35 7,37 11,42 13,43 18,45 20,46 27,46 32,43 34,42 38,38 38,45 52,45 52,1 51,-2 49,-8 45,-12 40,-15 33,-17 25,-18 17,-17 9,-15 9,-4 15,-7 20,-8 26,-8 32,-7 34,-5 37,-1 37,2;28,36 24,35 21,32 19,28 19,23 19,18 21,14 24,11 28,10 32,11 35,14 37,18 38,23 37,28 35,32 32,35"],"h":[59,"52,27 52,0 38,0 38,24 37,30 37,32 35,34 33,35 31,35 28,35 26,34 23,31 22,28 21,22 21,0 7,0 7,63 21,63 21,38 26,43 31,45 36,46 43,45 47,43 48,41 50,38 52,33"],"i":[28,"7,45 21,45 21,0 7,0;7,63 21,63 21,51 7,51"],"j":[28,"7,45 21,45 21,1 21,-5 19,-9 18,-11 15,-14 14,-16 9,-17 7,-18 -3,-18 -3,-8 1,-8 4,-7 6,-6 7,-2;7,63 21,63 21,51 7,51"],"k":[55,"7,63 21,63 21,28 38,45 55,45 33,24 56,0 39,0 21,19 21,0 7,0"],"l":[28,"7,63 21,63 21,0 7,0"],"m":[86,"49,38 51,40 54,43 58,45 60,46 63,46 68,46 72,44 75,41 77,38 79,30 79,0 65,0 65,26 65,30 63,34 61,35 59,35 56,35 54,34 52,31 51,28 50,22 50,0 36,0 35,30 35,32 34,34 32,35 30,35 27,35 25,34 23,31 22,28 21,22 21,0 7,0 7,45 21,45 21,38 24,42 29,45 34,46 38,46 41,45 44,43 47,40"],"n":[59,"52,27 52,0 38,0 38,24 37,30 37,32 35,34 33,35 31,35 28,35 26,34 23,31 22,28 21,22 21,0 7,0 7,45 21,45 21,38 26,43 31,45 36,46 43,45 47,43 48,41 50,38 52,33"],"o":[57,"28,36 24,35 21,32 19,28 19,22 19,17 21,13 24,10 28,9 32,10 36,13 37,17 38,22 37,28 36,32 32,35;28,46 32,46 39,45 42,43 46,40 48,38 51,32 53,26 53,22 52,16 51,13 48,7 46,5 42,2 39,0 36,0 28,-1 25,-1 18,0 12,3 10,5 8,7 5,13 4,19 4,22 4,29 5,32 6,35 10,40 12,42 18,45 25,46"],"p":[59,"21,7 21,-17 7,-17 7,45 21,45 21,38 23,41 27,44 32,46 39,46 41,45 46,43 48,42 52,37 53,35 55,29 55,22 55,16 53,10 52,8 48,3 44,0 39,-1 36,-1 32,-1 28,1 24,3;31,36 27,35 24,32 22,28 21,22 22,17 24,13 27,10 31,9 35,10 38,13 40,17 40,22 40,28 38,32 35,35"],"q":[59,"28,36 24,35 21,32 19,28 19,22 19,17 21,13 24,10 28,9 32,10 35,13 37,17 38,22 37,28 35,32 32,35;38,7 34,3 31,1 27,-1 23,-1 20,-1 15,0 11,3 7,8 5,13 4,16 4,22 4,29 6,35 7,37 11,41 13,43 15,44 20,46 27,46 32,43 34,42 38,38 38,45 52,45 52,-17 38,-17"],"r":[41,"40,33 35,34 29,34 27,33 23,30 22,27 21,23 21,0 7,0 7,45 21,45 21,38 25,42 29,45 35,46 40,46"],"s":[49,"42,44 42,33 33,36 25,37 21,36 19,36 17,34 17,32 18,30 19,29 36,26 40,24 42,22 44,19 45,13 45,9 43,5 41,4 40,2 36,0 27,-1 16,-1 5,2 5,13 14,9 23,8 27,9 29,10 31,11 31,13 31,15 29,16 13,19 10,21 7,23 5,26 4,32 5,36 5,38 8,41 9,43 13,45 21,46 31,46"],"t":[39,"23,58 23,45 37,45 37,35 23,35 23,16 23,12 24,11 27,10 36,10 36,0 19,0 15,2 12,4 10,6 9,8 8,13 8,35 1,35 1,45 8,45 8,58"],"u":[59,"6,18 6,45 21,45 21,22 21,15 22,13 23,11 25,10 28,10 30,10 33,11 36,14 37,17 37,23 37,45 52,45 52,0 37,0 37,7 33,2 28,0 22,-1 16,0 12,2 9,5 8,7 7,12"],"v":[54,"1,45 16,45 27,14 38,45 52,45 35,0 19,0"],"w":[76,"3,45 17,45 24,14 32,45 44,45 52,14 59,45 73,45 61,0 46,0 38,31 30,0 15,0"],"x":[53,"18,23 2,45 17,45 26,32 36,45 51,45 35,23 52,0 37,0 26,14 16,0 1,0"],"y":[54,"1,45 15,45 27,14 38,45 52,45 32,-7 30,-11 28,-14 25,-16 22,-17 19,-18 8,-18 8,-8 14,-8 17,-8 20,-6 21,-2"],"z":[48,"5,45 44,45 44,35 20,10 44,10 44,0 4,0 4,10 27,35 5,35"],"0":[57,"38,30 37,42 36,46 34,48 32,50 27,50 24,49 22,47 21,44 20,40 19,34 20,23 21,16 22,13 24,11 27,9 30,9 33,11 35,13 37,18;53,30 53,25 52,17 49,10 45,4 42,2 36,0 29,-1 21,0 18,1 13,4 8,10 7,13 5,21 4,25 4,35 6,43 8,50 13,55 15,57 21,60 25,61 32,61 36,60 42,57 45,55 49,50 52,43 53,35"],"1":[57,"10,11 23,11 23,49 9,47 9,57 23,60 38,60 38,11 52,11 52,0 10,0"],"2":[57,"24,11 50,11 50,0 7,0 7,11 30,32 33,37 34,41 33,45 32,47 29,49 25,50 21,50 17,49 13,48 7,44 7,58 15,60 22,61 30,61 37,60 42,58 46,55 47,53 49,48 50,46 50,42 49,38 47,34 43,29"],"3":[57,"38,32 42,31 46,28 49,26 50,22 51,17 50,12 48,7 46,5 41,2 39,1 32,-1 28,-1 16,-1 6,2 6,14 11,11 16,10 21,9 26,10 29,10 33,12 35,15 35,18 34,21 33,23 31,24 26,26 16,26 16,36 26,36 31,38 33,40 34,42 34,44 33,47 31,49 29,50 23,51 16,50 8,47 8,59 19,61 30,61 39,59 41,58 45,56 48,52 49,50 49,46 49,41 47,38 46,36 42,33"],"4":[57,"30,47 13,22 30,22;28,60 45,60 45,22 53,22 53,11 45,11 45,0 30,0 30,11 4,11 4,24"],"5":[57,"9,60 47,60 47,49 21,49 21,39 28,40 35,40 38,39 41,38 45,35 47,33 50,28 51,26 52,20 51,14 49,8 47,6 43,3 40,1 34,-1 26,-1 16,0 6,3 6,15 13,12 17,10 23,9 27,10 30,11 34,13 35,15 36,20 36,23 34,26 30,29 27,29 24,30 19,29 14,28 9,26"],"6":[57,"30,30 26,29 24,27 22,24 22,19 22,14 24,11 26,9 30,9 33,9 36,11 37,14 38,19 37,24 36,27 33,29;49,58 49,47 43,50 38,51 33,51 29,50 24,47 22,44 21,40 20,36 24,38 27,39 31,40 35,39 38,39 43,37 47,34 50,30 52,26 53,23 53,17 52,14 50,9 48,7 44,3 42,1 36,-1 30,-1 26,-1 19,1 16,2 14,4 10,10 7,16 6,20 5,29 6,38 8,46 10,49 15,55 18,57 25,60 29,61 37,61 42,60"],"7":[57,"6,60 51,60 51,51 27,0 12,0 34,49 6,49"],"8":[57,"29,27 25,26 22,24 20,22 20,18 20,14 22,11 25,9 29,9 32,9 35,11 37,14 38,18 37,22 35,24 32,26;17,32 13,34 10,36 8,39 7,42 6,46 7,50 9,54 12,57 16,59 19,60 25,61 32,61 41,59 43,58 47,56 48,54 50,50 51,46 50,41 49,38 47,36 45,34 40,32 44,31 47,29 50,25 51,22 52,17 52,11 50,7 48,5 44,2 42,1 36,-1 32,-1 25,-1 18,0 13,2 11,3 8,7 6,11 5,17 5,21 6,24 9,28 14,31;21,44 21,41 23,38 25,37 29,37 32,37 34,38 36,41 36,44 36,47 34,49 32,51 29,51 25,51 23,49 21,47"],"9":[57,"8,1 8,12 14,10 19,9 24,9 28,10 31,12 35,16 36,20 37,24 31,21 25,20 22,20 16,22 14,23 10,26 7,29 6,32 4,37 4,43 5,46 7,51 9,53 13,57 15,58 21,60 27,61 31,61 35,60 41,57 43,56 48,50 49,47 51,40 52,31 51,21 49,14 47,10 42,5 39,3 32,0 28,-1 20,-1 15,0;27,30 31,31 33,33 35,36 35,41 35,45 33,49 31,51 27,51 24,51 21,49 20,45 19,41 20,36 21,33 24,31"],"Ä":[64,"44,11 20,11 16,0 0,0 23,60 41,60 63,0 48,0;24,22 40,22 32,46;19,76 28,76 28,66 19,66;35,76 44,76 44,66 35,66"],"Ö":[70,"35,50 33,50 29,49 27,48 24,45 21,38 20,30 21,22 24,15 27,12 29,11 31,11 35,10 37,10 41,11 45,14 46,15 49,22 50,30 49,38 46,45 43,48 41,49 37,50;35,61 44,60 48,59 55,55 58,53 62,47 64,43 66,35 66,30 66,25 64,17 60,10 58,7 55,5 48,1 44,0 35,-1 26,0 22,1 18,3 12,7 8,13 6,17 5,21 4,30 5,39 6,43 8,47 12,53 18,57 22,59 26,60;22,76 32,76 32,66 22,66;38,76 48,76 48,66 38,66"],"Ü":[67,"8,60 23,60 23,24 24,18 25,15 26,12 29,11 33,10 37,11 40,12 42,15 43,18 44,24 44,60 59,60 59,24 59,16 56,10 55,7 51,3 48,2 41,0 38,-1 29,-1 22,0 19,2 14,5 12,7 9,13 8,20;21,76 30,76 30,66 21,66;37,76 46,76 46,66 37,66"],"ä":[56,"27,20 22,20 20,19 19,17 18,15 18,13 19,11 21,9 24,8 28,9 31,10 33,13 34,16 35,20;49,26 49,0 35,0 35,7 30,2 27,0 21,-1 15,-1 9,2 7,4 5,8 4,14 4,18 6,22 9,25 13,27 19,28 35,29 34,32 33,34 31,35 27,36 22,37 16,36 12,35 7,33 7,44 17,46 26,46 33,46 39,44 44,41 47,37 48,32;15,64 25,64 25,54 15,54;31,64 41,64 41,54 31,54"],"ö":[57,"28,36 24,35 21,32 19,28 19,22 19,17 21,13 24,10 28,9 32,10 36,13 37,17 38,22 37,28 36,32 32,35;28,46 32,46 39,45 42,43 46,40 48,38 51,32 53,26 53,22 52,16 51,13 48,7 46,5 42,2 39,0 36,0 28,-1 25,-1 18,0 12,3 10,5 8,7 5,13 4,19 4,22 4,29 5,32 6,35 10,40 12,42 18,45 25,46;16,64 25,64 25,54 16,54;31,64 41,64 41,54 31,54"],"ü":[59,"6,18 6,45 21,45 21,22 21,15 22,13 23,11 25,10 28,10 30,10 33,11 36,14 37,17 37,23 37,45 52,45 52,0 37,0 37,7 33,2 28,0 22,-1 16,0 12,2 9,5 8,7 7,12;16,64 26,64 26,54 16,54;32,64 42,64 42,54 32,54"],"ß":[59,"7,45 8,50 9,55 12,58 17,61 22,62 32,62 35,62 40,61 45,58 48,55 49,52 50,48 50,42 45,41 41,40 39,38 38,35 40,32 49,26 53,23 54,21 55,17 55,12 54,7 52,4 49,1 43,-1 34,-1 26,1 26,11 31,9 37,9 40,10 41,12 41,14 41,16 40,17 29,24 28,26 26,29 26,32 26,35 26,37 28,40 31,43 37,46 37,49 34,52 32,53 28,53 25,52 23,51 22,49 21,46 21,0 7,0"],".":[31,"8,16 23,16 23,0 8,0"],",":[31,"8,16 23,16 23,3 13,-12 4,-12 8,3"],"-":[34,"4,30 30,30 30,18 4,18"],"+":[69,"39,52 39,31 60,31 60,21 39,21 39,0 30,0 30,21 9,21 9,31 30,31 30,52"],"/":[30,"21,60 30,60 9,-8 0,-8"],":":[33,"9,45 24,45 24,29 9,29;9,16 24,16 24,0 9,0"],";":[33,"9,16 24,16 24,3 14,-12 5,-12 9,3;9,45 24,45 24,29 9,29"],"!":[38,"12,60 26,60 26,37 24,20 14,20 12,37;12,14 26,14 26,0 12,0"],"?":[48,"28,20 14,20 14,25 16,29 18,32 25,38 27,41 28,45 27,48 25,49 24,50 18,50 12,49 6,45 6,58 16,61 25,61 33,59 37,57 40,54 42,50 42,48 42,44 42,41 39,35 30,26 29,23;14,14 28,14 28,0 14,0"],"(":[38,"31,-11 19,-11 14,-1 11,5 9,11 8,17 7,23 7,29 8,35 9,41 12,50 19,62 31,62 27,53 23,44 21,35 21,26 21,17 23,8 26,-1"],")":[38,"7,-11 11,-1 14,8 16,17 17,26 16,35 14,44 11,53 7,62 19,62 25,50 28,41 30,35 30,29 30,23 30,17 29,11 27,5 22,-4 19,-11"],"=":[69,"9,40 60,40 60,30 9,30;9,21 60,21 60,12 9,12"],"_":[41,"41,-12 41,-19 0,-19 0,-12"],"'":[25,"17,60 17,38 8,38 8,60"],"*":[43,"41,49 28,42 41,35 38,29 25,37 25,23 18,23 18,37 5,29 2,35 15,42 2,49 5,55 18,47 18,61 25,61 25,47 38,55"],"@":[82,"33,22 34,17 35,15 37,12 39,11 42,11 44,12 46,13 48,16 49,20 49,26 48,28 46,30 43,32 41,32 39,32 36,30 35,28 34,26;50,10 49,8 47,6 44,4 41,4 38,4 33,5 30,7 29,9 25,14 24,19 25,27 27,33 32,37 34,38 38,40 42,39 45,39 48,36 50,34 50,39 58,39 58,11 61,12 64,13 66,16 68,19 69,22 69,26 68,31 67,35 66,38 63,42 58,46 55,48 51,49 45,50 39,50 33,49 27,46 22,43 19,39 15,33 13,27 13,20 14,14 17,7 20,3 24,-1 29,-4 34,-6 42,-7 48,-6 55,-3 60,0 65,-6 59,-10 52,-13 44,-14 37,-14 30,-12 23,-10 18,-6 13,0 9,5 7,12 6,19 6,27 7,34 10,40 14,46 20,50 26,54 32,57 39,58 48,57 53,56 60,53 67,49 70,45 74,38 76,30 76,23 76,20 74,14 72,12 68,8 62,5 59,4 50,3"],"#":[69,"37,59 33,44 43,44 47,59 56,59 52,44 63,44 63,35 50,35 47,24 59,24 59,15 45,15 41,0 33,0 36,15 26,15 22,0 13,0 17,15 6,15 6,24 19,24 22,35 10,35 10,44 24,44 28,59;41,35 31,35 28,24 38,24"],"%":[82,"64,25 61,24 59,22 58,19 58,15 58,11 59,8 61,6 64,6 66,6 68,8 69,11 70,15 69,19 68,22 66,24;64,32 70,30 76,27 79,22 80,15 79,8 76,3 74,2 70,0 64,-1 57,0 55,1 52,3 49,8 48,15 49,22 52,27 57,30;27,-1 18,-1 56,61 64,61;19,61 25,60 30,57 34,52 35,45 34,38 30,33 27,30 25,30 19,28 12,30 10,30 7,33 4,38 3,45 4,52 7,57 12,60;19,54 16,54 14,52 13,49 13,45 13,41 14,38 16,36 19,35 21,36 23,38 24,41 25,45 24,49 23,52 21,54"],"&":[72,"32,40 49,22 50,25 52,28 53,36 66,36 65,29 63,23 60,18 57,13 68,0 51,0 47,4 43,2 37,0 32,-1 25,-1 19,0 16,1 14,3 9,6 7,11 6,13 5,19 5,23 7,28 9,31 13,35 17,38 15,42 14,46 14,51 16,54 21,58 27,61 33,61 38,61 48,59 48,48 42,50 37,51 32,51 29,49 28,48 28,45 30,43;24,30 21,26 19,22 19,17 21,14 25,11 29,9 35,10 40,12"]};
+let txPos = null;
+function openText(w) {
+  txPos = { x: snx(w.x), y: sny(w.y) }; $('#txErr').textContent = ''; show('mText'); setTimeout(() => $('#txVal').focus(), 50);
+}
+$('#txMode').onchange = () => { $('#txGap').value = $('#txMode').value === 'area' ? 0.3 : 1.4; };
+$('#txCancel').onclick = () => hideM('mText');
+$('#txOk').onclick = () => {
+  const t = $('#txVal').value, h = num('#txH'), gap = num('#txGap');
+  if (!t.trim()) { $('#txErr').textContent = 'Bitte einen Text eingeben.'; return; }
+  if (!(h >= 2 && h <= 500)) { $('#txErr').textContent = 'Höhe zwischen 2 und 500 mm.'; return; }
+  if (!(gap >= 0 && gap <= 10)) { $('#txErr').textContent = 'Abstand zwischen 0 und 10.'; return; }
+  const objs = textObjs(t, h, gap, txPos.x, txPos.y), ids = [];
+  if (!objs.length) { $('#txErr').textContent = 'Kein Zeichen der Schrift bekannt.'; return; }
+  for (const o of objs) { o.id = S.nextId++; ids.push(o.id); S.objs.push(clean(o)); }
+  S.tool = 'select'; S.sels = ids; S.sel = ids[ids.length - 1];
+  commit(); hideM('mText'); draw(); updateUI();
+  note('Text eingefügt (' + ids.length + ' Linien). Zum Fräsen: Fräsen → ' + ($('#txMode').value === 'area' ? 'Tasche oder V-Carve.' : 'Gravur.'));
+};
+$('#txVal').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#txOk').click(); } });
+/* ---------- Relief: Graustufenbild -> Höhenfeld -> Schruppen + Schlichten mit Kugelfräser ---------- */
+let relImg = null, relRun = null, relCode = '', relOn = false, relDepth = 3;
+function reliefGrid(img, W, H, res, depth, inv) {
+  const nx = Math.floor(W / res) + 1, ny = Math.floor(H / res) + 1, c = document.createElement('canvas');
+  c.width = nx; c.height = ny; const g = c.getContext('2d', { willReadFrequently: true });
+  g.fillStyle = '#fff'; g.fillRect(0, 0, nx, ny); g.drawImage(img, 0, 0, nx, ny);
+  const d = g.getImageData(0, 0, nx, ny).data, h = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const k = ((ny - 1 - j) * nx + i) * 4, l = (0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2]) / 255;
+    h[j * nx + i] = -depth * (1 - (inv ? 1 - l : l));
+  }
+  return { nx, ny, h };
+}
+/* Kugelfräser-Mittelpunktsbahn: Spitzenhöhe über dem Höhenfeld (Drop-Cutter) */
+function ballZ(G, res, r) {
+  const { nx, ny, h } = G, m = Math.floor(r / res), off = [];
+  for (let a = -m; a <= m; a++) for (let b = -m; b <= m; b++) { const dd = Math.hypot(a, b) * res; if (dd <= r) off.push([a, b, Math.sqrt(r * r - dd * dd) - r]); }
+  const z = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    let best = -1e9;
+    for (const [a, b, o] of off) { const ii = i + a, jj = j + b; if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue; const v = h[jj * nx + ii] + o; if (v > best) best = v; }
+    z[j * nx + i] = best;
+  }
+  return z;
+}
+function genRelief() {
+  const W = num('#rlW'), depth = num('#rlD'), x0 = num('#rlX'), y0 = num('#rlY'), tl = toolOf(Number($('#rlTool').value));
+  const step = num('#rlStep'), zs = num('#rlZs') || tl.step || 0.5, allow = Math.max(0, num('#rlAllow') || 0), rough = $('#rlRough').checked, inv = $('#rlInv').checked;
+  const warns = [], r = tl.d / 2, safe = S.safeZ, ox = OX(), oy = OY();
+  const H = W * relImg.naturalHeight / relImg.naturalWidth;
+  if (tl.kind !== 'ball') warns.push('Werkzeug ist nicht als Kugelfräser angelegt. Die Berechnung geht trotzdem von einer Kugelform aus.');
+  if (depth > S.board) warns.push(`Tiefe ${f(depth)} mm ist größer als das Brett (${f(S.board)} mm). Es wird in die Opferplatte gefräst.`);
+  const res = Math.max(step, Math.sqrt(W * H / 400000)), G = reliefGrid(relImg, W, H, res, depth, inv), { nx, ny } = G, Z = ballZ(G, res, r);
+  let zmin = 0; for (const v of Z) if (v < zmin) zmin = v;
+  const out = ['(CNC-Zeichen-App - Relief ' + gn(W) + ' x ' + gn(H) + ' mm, Tiefe ' + gn(depth) + ' mm - Z0 = Oberseite Material)',
+    `(Werkzeug: ${asc(tl.name)} - Kugel Durchmesser ${gn(tl.d)} mm, Rasterabstand ${gn(res)} mm)`, 'G21 G90 G17 G94', `G0 Z${gn(safe)}`];
+  if (S.spindle) out.push(`M3 S${gn(tl.rpm)}`, 'G4 P3');
+  const X = i => gn(x0 - ox + i * res), Y = j => gn(y0 - oy + j * res), fd = tl.feed, pf = Math.round(tl.feed / 3);
+  let len = 0, lines = 0;
+  /* Eine Zeile (j) in Richtung dir bearbeiten; zfun(i) liefert die Tiefe. Rückgabe: false wenn nichts zu fräsen war. */
+  let pen = false, last = null;
+  const row = (j, dir, zfun) => {
+    const idx = []; for (let i = 0; i < nx; i++) idx.push(dir > 0 ? i : nx - 1 - i);
+    const zs_ = idx.map(zfun);
+    if (zs_.every(v => v >= -0.001)) { pen = false; return; }
+    const pts = [];
+    for (let k = 0; k < idx.length; k++) {
+      const p = [idx[k], zs_[k]];
+      if (pts.length >= 2) { const a = pts[pts.length - 2], b = pts[pts.length - 1], t = (b[0] - a[0]) / (p[0] - a[0]), zi = a[1] + (p[1] - a[1]) * t; if (Math.abs(zi - b[1]) < 0.003) { pts[pts.length - 1] = p; continue; } }
+      pts.push(p);
+    }
+    const p0 = pts[0];
+    if (pen) { out.push(`G1 X${X(p0[0])} Y${Y(j)} Z${gn(p0[1])} F${fd}`); }
+    else { out.push(`G0 Z${gn(safe)}`, `G0 X${X(p0[0])} Y${Y(j)}`, `G1 Z${gn(p0[1])} F${pf}`); }
+    lines += 3;
+    for (let k = 1; k < pts.length; k++) { out.push(`G1 X${X(pts[k][0])} Z${gn(pts[k][1])}` + (k === 1 ? ` F${fd}` : '')); len += Math.abs(pts[k][0] - pts[k - 1][0]) * res; lines++; }
+    pen = true; last = j;
+  };
+  if (rough) {
+    const kj = Math.max(1, Math.round(0.7 * tl.d / res)), lim = zmin + allow;
+    out.push('(Schruppen)');
+    for (let k = 1; ; k++) {
+      let lz = -zs * k; const fin = lz <= lim; if (fin) lz = lim;
+      if (lz >= -0.001) break;
+      out.push(`(Schicht Z${gn(lz)})`); pen = false; let dir = 1;
+      for (let j = 0; j < ny; j += kj) { row(j, dir, i => Math.min(0, Math.max(Z[j * nx + i] + allow, lz))); if (pen) dir = -dir; }
+      if (fin) break;
+    }
+  }
+  out.push('(Schlichten)'); pen = false; let dir = 1;
+  for (let j = 0; j < ny; j++) { row(j, dir, i => Math.min(0, Z[j * nx + i])); if (pen) dir = -dir; }
+  out.push(`G0 Z${gn(safe)}`); if (S.spindle) out.push('M5'); out.push('G0 X0 Y0', 'M2');
+  relCode = out.join('\n') + '\n'; relDepth = depth;
+  return { warns, code: relCode, paths: 0, info: `Relief ${gn(W)} x ${gn(H)} mm · ca. ${Math.round(len / fd)} min · ${out.length} Zeilen` };
+}
+function relPrev() {
+  if (!relImg) return;
+  const W = num('#rlW') || 1; $('#rlH').textContent = f(W * relImg.naturalHeight / relImg.naturalWidth) + ' mm';
+  const c = $('#rlPrev'), g = c.getContext('2d'); c.width = 120; c.height = Math.round(120 * relImg.naturalHeight / relImg.naturalWidth);
+  g.filter = $('#rlInv').checked ? 'grayscale(1) invert(1)' : 'grayscale(1)'; g.drawImage(relImg, 0, 0, c.width, c.height);
+}
+$('#btnRel').onclick = () => {
+  $('#rlTool').innerHTML = S.tools.map(q => `<option value="${q.id}">${esc(q.name)} · ${f(q.d)} mm${q.kind === 'ball' ? ' · Kugel' : ''}</option>`).join('');
+  const bt = S.tools.find(q => q.kind === 'ball'); if (bt) $('#rlTool').value = bt.id;
+  $('#rlErr').textContent = ''; hideM('mSet'); show('mRel');
+};
+$('#rlFile').onchange = e => {
+  const fl = e.target.files[0]; if (!fl) return;
+  const im = new Image(); im.onload = () => { relImg = im; relPrev(); }; im.onerror = () => { $('#rlErr').textContent = 'Bild konnte nicht gelesen werden.'; };
+  im.src = URL.createObjectURL(fl);
+};
+['rlW', 'rlInv'].forEach(id => $('#' + id).addEventListener('input', relPrev));
+function showRelPv() {
+  relOn = true; pvKey = ''; $('#btnPvRel').hidden = false; $('#btnPvRel').setAttribute('aria-pressed', 'true');
+  if (!pv3) $('#btnPv3').click(); else if (!pvOn) $('#btnPv').click(); else draw();
+}
+$('#btnPvRel').onclick = () => { relOn = !relOn; pvKey = ''; $('#btnPvRel').setAttribute('aria-pressed', String(relOn)); draw(); };
+$('#rlCancel').onclick = () => hideM('mRel');
+$('#rlOk').onclick = () => {
+  if (!relImg) { $('#rlErr').textContent = 'Bitte zuerst ein Bild wählen.'; return; }
+  if (!(num('#rlW') >= 5 && num('#rlD') > 0 && num('#rlD') <= 100 && num('#rlStep') >= 0.05)) { $('#rlErr').textContent = 'Breite ab 5 mm, Tiefe 0–100 mm, Zeilenabstand ab 0,05 mm.'; return; }
+  $('#rlErr').textContent = 'Berechne …';
+  setTimeout(() => { try { relRun = genRelief; openGc(); hideM('mRel'); showRelPv(); } catch (e) { $('#rlErr').textContent = 'Fehler: ' + e.message; } }, 30);
+};
+/* Freihand: Punktfolge mit Douglas-Peucker zu wenigen Geraden vereinfachen. */
+function simplify(pts, eps) {
+  if (pts.length < 3) return pts;
+  const keep = new Array(pts.length).fill(false); keep[0] = keep[pts.length - 1] = true;
+  const st = [[0, pts.length - 1]];
+  while (st.length) {
+    const [a, b] = st.pop(); let md = 0, mi = -1;
+    for (let i = a + 1; i < b; i++) { const d = dseg(pts[i][0], pts[i][1], pts[a], pts[b]); if (d > md) { md = d; mi = i; } }
+    if (md > eps && mi > 0) { keep[mi] = true; st.push([a, mi], [mi, b]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+/* Freihand: Kreis durch drei Punkte, Bogen daraus (Gegenuhrzeigersinn von a1 nach a2). */
+function circ3(p, q, r) {
+  const [ax, ay] = p, [bx, by] = q, [cx, cy] = r;
+  const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+  if (Math.abs(d) < 1e-9) return null;
+  const a2 = ax * ax + ay * ay, b2 = bx * bx + by * by, c2 = cx * cx + cy * cy;
+  const ux = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d, uy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
+  return { cx: ux, cy: uy, r: Math.hypot(ax - ux, ay - uy) };
+}
+function arcFrom(a, m, b) {
+  const c = circ3(a, m, b); if (!c || c.r < 1 || c.r > 1000) return null;
+  const ang = q => Math.atan2(q[1] - c.cy, q[0] - c.cx) / DEG, nm = v => ((v % 360) + 360) % 360;
+  const ccw = (b[0] - a[0]) * (m[1] - a[1]) - (b[1] - a[1]) * (m[0] - a[0]) < 0;
+  const g = { type: 'arc', cx: c.cx, cy: c.cy, r: c.r, a1: nm(ccw ? ang(a) : ang(b)), a2: nm(ccw ? ang(b) : ang(a)) };
+  return sweep(g) > 350 || sweep(g) < 5 ? null : g;
+}
+/* Punktfolge P[i..j] rekursiv in Geraden und Bögen zerlegen. */
+function fitPieces(P, cum, i, j, eps, out) {
+  if (j - i < 2) { out.push({ i, j, kind: 'line' }); return; }
+  const A = P[i], B = P[j], ch = Math.hypot(B[0] - A[0], B[1] - A[1]);
+  let md = 0, mi = -1;
+  for (let k = i + 1; k < j; k++) {
+    const d = ch < 1e-9 ? Math.hypot(P[k][0] - A[0], P[k][1] - A[1]) : dseg(P[k][0], P[k][1], A, B);
+    if (d > md) { md = d; mi = k; }
+  }
+  if (md <= eps) { out.push({ i, j, kind: 'line' }); return; }
+  /* Bogen versuchen: Mittelpunkt nach Weglänge */
+  let km = i + 1; const half = (cum[i] + cum[j]) / 2;
+  for (let k = i + 1; k < j; k++) if (Math.abs(cum[k] - half) < Math.abs(cum[km] - half)) km = k;
+  const g = arcFrom(A, P[km], B);
+  if (g) {
+    let ok = true;
+    const sw = sweep(g), slack = (eps / g.r) / DEG + 2;
+    for (let k = i; k <= j && ok; k++) {
+      const dr = Math.abs(Math.hypot(P[k][0] - g.cx, P[k][1] - g.cy) - g.r);
+      const rel = ((Math.atan2(P[k][1] - g.cy, P[k][0] - g.cx) / DEG - g.a1) % 360 + 360) % 360;
+      if (dr > eps || (rel > sw + slack && rel < 360 - slack)) ok = false;
+    }
+    if (ok) { out.push({ i, j, kind: 'arc', m: P[km], r: g.r }); return; }
+  }
+  fitPieces(P, cum, i, mi, eps, out); fitPieces(P, cum, mi, j, eps, out);
+}
+function finishFree(o) {
+  const pts = o.pts.map(q => [q[0], q[1]]);
+  if (pts.length < 2) return;
+  const tol = SNAPPX / V.s, n = pts.length - 1;
+  const e = snapPt({ x: pts[n][0], y: pts[n][1] });
+  let lastFixed = false, closed = false;
+  if (e) { pts[n] = [e.x, e.y]; lastFixed = true; }
+  if (pts.length > 3 && Math.hypot(pts[n][0] - pts[0][0], pts[n][1] - pts[0][1]) < tol) { pts[n] = pts[0].slice(); closed = true; lastFixed = true; }
+  const eps = Math.max(0.8, 4 / V.s), cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const pieces = []; fitPieces(pts, cum, 0, pts.length - 1, eps, pieces);
+  const snapNode = (q, fixed) => fixed || !S.snap ? q : [snx(q[0]), sny(q[1])];
+  let cur = snapNode(pts[0], o.snapped); const first = cur; let made = 0;
+  pieces.forEach((pc, t) => {
+    const lastP = t === pieces.length - 1;
+    const nxt = lastP ? (closed ? first : snapNode(pts[pc.j], lastFixed)) : snapNode(pts[pc.j], false);
+    if (Math.hypot(nxt[0] - cur[0], nxt[1] - cur[1]) < 0.5) return;
+    let g = null;
+    if (pc.kind === 'arc') { g = arcFrom(cur, pc.m, nxt); if (g && Math.abs(g.r - pc.r) > Math.max(eps, 0.25 * pc.r)) g = null; }
+    if (g) S.objs.push(clean(Object.assign(g, { id: S.nextId++ })));
+    else S.objs.push(clean({ id: S.nextId++, type: 'line', x1: cur[0], y1: cur[1], x2: nxt[0], y2: nxt[1] }));
+    made++; cur = nxt;
+  });
+  if (made) { S.sel = S.objs[S.objs.length - 1].id; commit(); }
+}
+function outside() {
+  const e = 0.01;
+  for (const o of S.objs) {
+    if (o.type === 'circle') {
+      if (o.cx - o.r < -e || o.cy - o.r < -e || o.cx + o.r > S.aw + e || o.cy + o.r > S.ah + e) return true;
+    } else for (const [x, y] of (o.type === 'arc' ? arcPts(o) : verts(o))) if (x < -e || y < -e || x > S.aw + e || y > S.ah + e) return true;
+  }
+  return false;
+}
+
+/* ---------- Formen anlegen ---------- */
+function makeDraft(tool, a, w, e) {
+  const dx = w.x - a.x, dy = w.y - a.y, d = Math.hypot(dx, dy);
+  if (tool === 'line') return { type: 'line', x1: a.x, y1: a.y, x2: e ? e.x : snx(w.x), y2: e ? e.y : sny(w.y) };
+  if (tool === 'angle') {
+    const ang = Math.round(Math.atan2(dy, dx) / DEG / 15) * 15, L = rnd(d);
+    return { type: 'line', ang: true, x1: a.x, y1: a.y, x2: a.x + L * Math.cos(ang * DEG), y2: a.y + L * Math.sin(ang * DEG) };
+  }
+  if (tool === 'rect') {
+    const x2 = e ? e.x : snx(w.x), y2 = e ? e.y : sny(w.y);
+    return { type: 'rect', cx: (a.x + x2) / 2, cy: (a.y + y2) / 2, w: Math.abs(x2 - a.x), h: Math.abs(y2 - a.y), rot: 0 };
+  }
+  if (tool === 'circle') return { type: 'circle', cx: a.x, cy: a.y, r: rnd(d) };
+  const rot = Math.round(Math.atan2(dy, dx) / DEG / 15) * 15;
+  return { type: 'poly', n: POLY[tool], cx: a.x, cy: a.y, r: rnd(d), rot: ((rot % 360) + 360) % 360 };
+}
+function valid(o) {
+  if (o.type === 'line') return Math.hypot(o.x2 - o.x1, o.y2 - o.y1) >= 0.5;
+  if (o.type === 'rect') return o.w >= 0.5 && o.h >= 0.5;
+  return o.r >= 0.5;
+}
+const POLYNAME = { 3: 'Dreieck', 5: 'Fünfeck', 6: 'Sechseck' };
+function describe(o) {
+  const ox = OX(), oy = OY();
+  if (o.type === 'line') {
+    const dx = o.x2 - o.x1, dy = o.y2 - o.y1; let a = Math.atan2(dy, dx) / DEG; if (a < 0) a += 360;
+    return [`Linie · Länge ${f(Math.hypot(dx, dy))} mm · Winkel ${f(a)}°`,
+            `Start ${f(o.x1 - ox)} / ${f(o.y1 - oy)} → Ende ${f(o.x2 - ox)} / ${f(o.y2 - oy)}`];
+  }
+  if (o.type === 'arc') {
+    const sw = sweep(o);
+    return [`Bogen · Radius ${f(o.r)} mm · ${f(sw)}°`, `Länge ${f(o.r * sw * DEG)} mm · Mitte X ${f(o.cx - ox)} · Y ${f(o.cy - oy)}`];
+  }
+  const pos = `Mitte X ${f(o.cx - ox)} · Y ${f(o.cy - oy)}`;
+  if (o.type === 'rect') return [`Viereck · ${f(o.w)} × ${f(o.h)} mm` + (o.rot ? ` · gedreht ${f(o.rot)}°` : ''), pos];
+  if (o.type === 'circle') return [`Kreis · Radius ${f(o.r)} mm · Ø ${f(o.r * 2)} mm`, pos];
+  return [`${POLYNAME[o.n] || o.n + '-Eck'} · Seite ${f(2 * o.r * Math.sin(Math.PI / o.n))} mm · Umkreis-R ${f(o.r)} mm`, pos];
+}
+
+/* ---------- Zeichnen ---------- */
+function colors() {
+  const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
+  return { sheet: g('--sheet'), outside: g('--outside'), ink: g('--ink'), muted: g('--muted'), panel: g('--panel'),
+           grid: g('--grid'), mid: g('--grid-mid'), major: g('--grid-major'), accent: g('--accent'), danger: g('--danger') };
+}
+function txt(s, x, y, C, col) {
+  ctx.font = '500 11px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = C.sheet; ctx.strokeText(s, x, y);
+  ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+function gridLines(C) {
+  const step = [1, 5, 10].find(t => t * V.s >= 7) || 10, ox = OX(), oy = OY();
+  const xmin = Math.max(0, -V.ox / V.s), xmax = Math.min(S.aw, (W - V.ox) / V.s);
+  const ymin = Math.max(0, (V.oy - H) / V.s), ymax = Math.min(S.ah, V.oy / V.s);
+  if (xmax <= xmin || ymax <= ymin) return;
+  const col = rel => { const a = Math.abs(Math.round(rel)); return a % 50 === 0 ? C.major : a % 10 === 0 ? C.mid : C.grid; };
+  ctx.lineWidth = 1;
+  for (let k = Math.ceil((xmin - ox) / step - 1e-9); k <= Math.floor((xmax - ox) / step + 1e-9); k++) {
+    const px = Math.round(X(ox + k * step)) + .5;
+    ctx.strokeStyle = col(k * step); ctx.beginPath(); ctx.moveTo(px, Y(ymax)); ctx.lineTo(px, Y(ymin)); ctx.stroke();
+  }
+  for (let k = Math.ceil((ymin - oy) / step - 1e-9); k <= Math.floor((ymax - oy) / step + 1e-9); k++) {
+    const py = Math.round(Y(oy + k * step)) + .5;
+    ctx.strokeStyle = col(k * step); ctx.beginPath(); ctx.moveTo(X(xmin), py); ctx.lineTo(X(xmax), py); ctx.stroke();
+  }
+}
+function originMark(C) {
+  const x = X(OX()), y = Y(OY()), L = 24;
+  ctx.strokeStyle = C.accent; ctx.fillStyle = C.accent; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + L, y); ctx.moveTo(x, y); ctx.lineTo(x, y - L); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + L, y); ctx.lineTo(x + L - 6, y - 3.5); ctx.lineTo(x + L - 6, y + 3.5); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x, y - L); ctx.lineTo(x - 3.5, y - L + 6); ctx.lineTo(x + 3.5, y - L + 6); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
+  txt('X', x + L + 8, y, C, C.accent); txt('Y', x, y - L - 8, C, C.accent);
+}
+function pathOf(o) {
+  ctx.beginPath();
+  if (o.type === 'circle') { ctx.arc(X(o.cx), Y(o.cy), o.r * V.s, 0, Math.PI * 2); return; }
+  if (o.type === 'arc') { ctx.arc(X(o.cx), Y(o.cy), o.r * V.s, -o.a1 * DEG, -o.a2 * DEG, true); return; }
+  verts(o).forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1])));
+  if (o.type !== 'line') ctx.closePath();
+}
+function labelsFor(o, C) {
+  const col = C.ink;
+  if (o.type === 'circle') { if (o.r * V.s >= 16) txt('r ' + f(o.r), X(o.cx), Y(o.cy), C, col); return; }
+  if (o.type === 'arc') {
+    const am = (o.a1 + sweep(o) / 2) * DEG;
+    txt('R ' + f(o.r), X(o.cx + o.r * Math.cos(am)) + Math.cos(am) * 16, Y(o.cy + o.r * Math.sin(am)) - Math.sin(am) * 16, C, col);
+    return;
+  }
+  const v = verts(o).map(p => [X(p[0]), Y(p[1])]);
+  if (o.type === 'line') {
+    const [p, q] = v, dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy); if (l < 30) return;
+    let nx = -dy / l, ny = dx / l; if (ny > 0) { nx = -nx; ny = -ny; }
+    let a = Math.atan2(o.y2 - o.y1, o.x2 - o.x1) / DEG; if (a < 0) a += 360;
+    const L = Math.hypot(o.x2 - o.x1, o.y2 - o.y1);
+    txt(f(L) + (o.ang ? ' · ' + f(a) + '°' : ''), (p[0] + q[0]) / 2 + nx * 13, (p[1] + q[1]) / 2 + ny * 13, C, col);
+    return;
+  }
+  const c = [X(o.cx), Y(o.cy)];
+  const side = (i, text) => {
+    const p = v[i], q = v[(i + 1) % v.length];
+    if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 30) return;
+    const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; let nx = mx - c[0], ny = my - c[1]; const l = Math.hypot(nx, ny) || 1;
+    txt(text, mx + nx / l * 13, my + ny / l * 13, C, col);
+  };
+  if (o.type === 'rect') { side(0, f(o.w)); side(1, f(o.h)); }
+  else side(0, 'a ' + f(2 * o.r * Math.sin(Math.PI / o.n)));
+}
+function drawObj(o, C, sel, isDraft, noHandles) {
+  ctx.save();
+  pathOf(o);
+  if (o.type !== 'line' && o.type !== 'arc') { ctx.globalAlpha = sel ? .12 : .06; ctx.fillStyle = sel ? C.accent : C.ink; ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.lineWidth = sel ? 2.5 : 1.75; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.strokeStyle = sel ? C.accent : (!isDraft && o.tool != null) ? '#1f9d55' : C.ink;
+  if (isDraft) ctx.setLineDash([6, 4]); else if (o.pocket || o.vcarve) ctx.setLineDash([2, 4]); else if (o.depth > 0) ctx.setLineDash([10, 4]);
+  ctx.stroke();
+  ctx.restore();
+  if (sel && !noHandles) {
+    ctx.save(); ctx.fillStyle = C.sheet; ctx.strokeStyle = C.accent; ctx.lineWidth = 2;
+    if (o.type === 'circle') { ctx.beginPath(); ctx.arc(X(o.cx), Y(o.cy), 3.5, 0, Math.PI * 2); ctx.fillStyle = C.accent; ctx.fill(); }
+    else { const h = o.type === 'line' ? 6 : 3.5; verts(o).forEach(p => { ctx.beginPath(); ctx.rect(X(p[0]) - h, Y(p[1]) - h, h * 2, h * 2); ctx.fill(); ctx.stroke(); }); }
+    ctx.restore();
+  }
+  labelsFor(o, C);
+}
+function rulers(C) {
+  ctx.save();
+  ctx.globalAlpha = .92; ctx.fillStyle = C.panel; ctx.fillRect(0, 0, W, R); ctx.fillRect(0, R, R, H - R); ctx.globalAlpha = 1;
+  ctx.strokeStyle = C.mid; ctx.fillStyle = C.muted; ctx.lineWidth = 1; ctx.font = '10px ' + MONO; ctx.textBaseline = 'middle';
+  const tick = [1, 5, 10, 50].find(t => t * V.s >= 6) || 50, lab = [10, 20, 50, 100, 200].find(t => t * V.s >= 44) || 200;
+  const ox = OX(), oy = OY(), xs = [], ys = [];
+  ctx.beginPath(); ctx.moveTo(0, R + .5); ctx.lineTo(W, R + .5); ctx.moveTo(R + .5, 0); ctx.lineTo(R + .5, H);
+  for (let k = Math.ceil(((R - V.ox) / V.s - ox) / tick); k <= Math.floor(((W - V.ox) / V.s - ox) / tick); k++) {
+    const rel = k * tick, px = Math.round(X(ox + rel)) + .5, big = rel % lab === 0;
+    ctx.moveTo(px, R); ctx.lineTo(px, R - (big ? 6 : 3)); if (big) xs.push([rel, px]);
+  }
+  for (let k = Math.ceil(((V.oy - H) / V.s - oy) / tick); k <= Math.floor(((V.oy - R) / V.s - oy) / tick); k++) {
+    const rel = k * tick, py = Math.round(Y(oy + rel)) + .5, big = rel % lab === 0;
+    ctx.moveTo(R, py); ctx.lineTo(R - (big ? 6 : 3), py); if (big) ys.push([rel, py]);
+  }
+  ctx.stroke();
+  ctx.textAlign = 'left';
+  for (const [rel, px] of xs) ctx.fillText(String(rel), px + 3, 6);
+  for (const [rel, py] of ys) {
+    if (py < R + 28) continue;
+    ctx.save(); ctx.translate(7, py - 3); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'left'; ctx.fillText(String(rel), 0, 0); ctx.restore();
+  }
+  ctx.restore();
+}
+/* Linienenden: gefüllt, wenn sie an einem anderen Ende anschließen, sonst offener Ring. */
+/* Offene Enden: Linien- und Bogenenden, an denen kein zweites Ende (Abstand < 0,001 mm) liegt. */
+function allEnds() {
+  const a = [];
+  for (const o of S.objs) {
+    if (o.type === 'line') a.push({ p: [o.x1, o.y1], o, k: 1 }, { p: [o.x2, o.y2], o, k: 2 });
+    else if (o.type === 'arc') { const v = verts(o); a.push({ p: v[0], o, k: 1 }, { p: v[1], o, k: 2 }); }
+  }
+  return a;
+}
+const openOf = a => a.filter(e => a.filter(q => Math.hypot(q.p[0] - e.p[0], q.p[1] - e.p[1]) < 1e-3).length < 2);
+const openEnds = () => openOf(allEnds());
+function endMarks(C) {
+  const all = allEnds(); if (!all.length) return;
+  const open = new Set(openOf(all));
+  ctx.save(); ctx.lineWidth = 1.5;
+  for (const e of all) {
+    ctx.beginPath(); ctx.arc(X(e.p[0]), Y(e.p[1]), open.has(e) ? 4.6 : 3.4, 0, Math.PI * 2);
+    if (!open.has(e)) { ctx.fillStyle = C.ink; ctx.fill(); }
+    else { ctx.fillStyle = C.sheet; ctx.fill(); ctx.strokeStyle = '#d0342c'; ctx.lineWidth = 2; ctx.stroke(); }
+  }
+  ctx.restore();
+}
+/* Kontur prüfen: kleine Lücken (bis 1 mm) schließen, übrige offene Stellen melden. */
+function checkContour() {
+  const GAP = 1.0, ends = openEnds();
+  if (!ends.length) { note('Kontur geschlossen: keine offenen Stellen.'); return; }
+  const pairs = [];
+  for (let i = 0; i < ends.length; i++) for (let j = i + 1; j < ends.length; j++) {
+    const a = ends[i], b = ends[j]; if (a.o === b.o) continue;
+    const d = Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]);
+    if (d <= GAP && (a.o.type === 'line' || b.o.type === 'line')) pairs.push({ a, b, d });
+  }
+  pairs.sort((x, y) => x.d - y.d);
+  const used = new Set(); let n = 0;
+  for (const { a, b } of pairs) {
+    if (used.has(a) || used.has(b)) continue;
+    used.add(a); used.add(b);
+    const tgt = a.o.type === 'arc' ? a.p : b.o.type === 'arc' ? b.p : [(a.p[0] + b.p[0]) / 2, (a.p[1] + b.p[1]) / 2];
+    for (const e of [a, b]) if (e.o.type === 'line') { e.o['x' + e.k] = tgt[0]; e.o['y' + e.k] = tgt[1]; clean(e.o); }
+    n++;
+  }
+  if (n) commit();
+  draw();
+  const rest = openEnds().length;
+  note((n ? `${n} Lücke${n > 1 ? 'n' : ''} geschlossen. ` : '') + (rest ? `Noch ${rest} offene Stelle${rest > 1 ? 'n' : ''} (rot).` : 'Kontur geschlossen.'));
+}
+function draw() {
+  if (!W) return;
+  const C = colors();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = C.outside; ctx.fillRect(0, 0, W, H);
+  if (pv3 && pvOn) { pv3Draw(C); return; }
+  ctx.fillStyle = C.sheet; ctx.fillRect(X(0), Y(S.ah), S.aw * V.s, S.ah * V.s);
+  gridLines(C);
+  ctx.lineWidth = 1.5; ctx.strokeStyle = outside() ? C.danger : C.ink;
+  ctx.strokeRect(X(0), Y(S.ah), S.aw * V.s, S.ah * V.s);
+  originMark(C);
+  for (const o of S.objs) drawObj(o, C, selIds().includes(o.id), false, selIds().length > 1);
+  endMarks(C);
+  if (draft) drawObj(draft, C, true, true);
+  if (op && op.kind === 'free' && op.pts.length > 1) {
+    ctx.save(); ctx.strokeStyle = C.accent; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
+    op.pts.forEach((q, i) => i ? ctx.lineTo(X(q[0]), Y(q[1])) : ctx.moveTo(X(q[0]), Y(q[1])));
+    ctx.stroke(); ctx.restore();
+  }
+  if (S.tool === 'radius') {
+    ctx.save(); ctx.strokeStyle = C.accent; ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
+    for (const c of corners()) { ctx.beginPath(); ctx.arc(X(c.p[0]), Y(c.p[1]), 10, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.restore();
+  }
+  for (const m of marks) {
+    ctx.save(); ctx.strokeStyle = C.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(m.x), Y(m.y), 9, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+  if (pvOn) pvDraw(C);
+  rulers(C);
+}
+
+/* ---------- Ansicht ---------- */
+function fit() {
+  const s = Math.max(.5, Math.min((W - R - 24) / S.aw, (H - R - 24) / S.ah));
+  V.s = s; V.ox = R + (W - R - S.aw * s) / 2; V.oy = R + (H - R - S.ah * s) / 2 + S.ah * s;
+}
+function oneToOne() {
+  const cx = (R + W) / 2, cy = (R + H) / 2, wx = (cx - V.ox) / V.s, wy = (V.oy - cy) / V.s;
+  V.s = S.ppm; V.ox = cx - wx * V.s; V.oy = cy + wy * V.s;
+}
+function zoomAt(cx, cy, k) {
+  const ns = clamp(V.s * k, .5, 80), k2 = ns / V.s;
+  V.ox = cx - (cx - V.ox) * k2; V.oy = cy + (V.oy - cy) * k2; V.s = ns;
+}
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+  const first = !W; dpr = Math.min(window.devicePixelRatio || 1, 3); W = w; H = h;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  if (first) fit();
+  draw(); updateReadout();
+}
+
+/* ---------- Oberfläche ---------- */
+const HINT = {
+  select: 'Form antippen. Leere Fläche: Ansicht schieben.',
+  hand: 'Ziehe, um die Ansicht zu verschieben.',
+  line: 'Ziehe von Punkt zu Punkt. Enden rasten ein.',
+  angle: 'Ziehe. Winkel rastet alle 15° ein.',
+  free: 'Zeichne frei. Wird zu Geraden und Bögen vereinfacht.',
+  radius: 'Radius eingeben, dann eine markierte Ecke antippen.',
+  tri: 'Ziehe vom Mittelpunkt zur Ecke.', pent: 'Ziehe vom Mittelpunkt zur Ecke.', hex: 'Ziehe vom Mittelpunkt zur Ecke.',
+  rect: 'Ziehe von einer Ecke zur gegenüberliegenden.',
+  circle: 'Ziehe vom Mittelpunkt nach außen.'
+};
+function ngon(n) {
+  const p = [];
+  for (let i = 0; i < n; i++) { const t = (-90 + i * 360 / n) * DEG; p.push((12 + 9 * Math.cos(t)).toFixed(2) + ',' + (12.8 + 9 * Math.sin(t)).toFixed(2)); }
+  return `<polygon points="${p.join(' ')}"/>`;
+}
+const svg = inner => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const TOOLS = [
+  ['select', 'Auswahl', svg('<path d="M6 3.5v14l3.6-3.4 2.6 6 2.4-1-2.6-5.8H17z"/>')],
+  ['hand', 'Ansicht', svg('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>')],
+  ['line', 'Linie', svg('<path d="M5.5 18.5L18.5 5.5"/><circle cx="5.5" cy="18.5" r="1.6"/><circle cx="18.5" cy="5.5" r="1.6"/>')],
+  ['angle', 'Winkel', svg('<path d="M4 19h16M4 19L17 8M10 19A6 6 0 0 0 8.6 15.1"/>')],
+  ['free', 'Freihand', svg('<path d="M3.5 16c2.5-9 4.5 3 7.5-3.5s4.5 3.5 9.5-5.5"/>')],
+  ['radius', 'Radius', svg('<path d="M5 4v9a7 7 0 0 0 7 7h8"/>')],
+  ['tri', 'Dreieck', svg(ngon(3))],
+  ['rect', 'Viereck', svg('<rect x="4.5" y="6" width="15" height="12"/>')],
+  ['pent', 'Fünfeck', svg(ngon(5))],
+  ['hex', 'Sechseck', svg(ngon(6))],
+  ['circle', 'Kreis', svg('<circle cx="12" cy="12" r="8"/>')],
+  ['text', 'Text', svg('<path d="M5 6h14M12 6v13M9 19h6"/>')]
+];
+function buildTools() {
+  $('#tools').innerHTML = TOOLS.map(([id, label, icon]) =>
+    `<button class="tool" type="button" data-tool="${id}" aria-pressed="false">${icon}<span>${label}</span></button>`).join('');
+}
+function updateReadout() {
+  const z = Math.abs(V.s / S.ppm - 1) < .02 ? '1:1' : f(V.s / S.ppm) + '×';
+  const c = hover ? `X ${f(hover.x - OX())} · Y ${f(hover.y - OY())}\n` : '';
+  $('#readout').textContent = `${c}Zoom ${z} · Nullpunkt ${S.origin === 'center' ? 'Mitte' : 'Ecke'}`;
+}
+function updateUI() {
+  document.querySelectorAll('.tool').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === S.tool)));
+  const o = selObj();
+  $('#aUndo').disabled = hi <= 0; $('#aRedo').disabled = hi >= hist.length - 1;
+  const nSel = selIds().length;
+  $('#aRotL').disabled = $('#aRotR').disabled = !o || nSel > 1 || o.type === 'circle' || o.type === 'arc';
+  $('#aDel').disabled = !o; $('#aCopy').disabled = !o;
+  $('#aDim').disabled = !o || nSel > 1 || o.type === 'arc';
+  $('#aCut').disabled = !o;
+  const isArc = !!o && o.type === 'arc' && nSel === 1;
+  $('#radrow').hidden = !(S.tool === 'radius' || isArc);
+  $('#btnR').hidden = !isArc;
+  if (isArc && lastArc !== o.id) { $('#inR').value = f(o.r).replace(',', '.'); lastArc = o.id; }
+  if (!isArc) lastArc = null;
+  let a, b;
+  if (draft) [a, b] = describe(draft); else if (nSel > 1) [a, b] = [`${nSel} Objekte gewählt`, 'Fräsen ändert alle gewählten Objekte'];
+  else if (o) [a, b] = describe(o);
+  else { a = HINT[S.tool]; b = 'Zwei Finger: zoomen und verschieben'; }
+  if (noteText && !draft) a = noteText;
+  $('#i1').textContent = a; $('#i2').textContent = b;
+  const out = outside(), w = $('#warn'); w.hidden = !out;
+  if (out) w.textContent = `Außerhalb ${f(S.aw)} × ${f(S.ah)} mm`;
+  updateReadout();
+}
+
+/* ---------- Eingabe ---------- */
+const ptrs = new Map(); let op = null, gest = null;
+const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+
+function startOp(p) {
+  const w = toW(p);
+  if (S.tool === 'hand') { op = { kind: 'pan', last: p }; return; }
+  if (S.tool === 'radius' || S.tool === 'text') { op = { kind: 'tap', p0: p }; return; }
+  if (S.tool === 'select') {
+    /* Endpunkt einer gewählten Linie anfassen: Linie verändern, verbundene Enden wandern mit. */
+    const so = selObj();
+    if (so && so.type === 'line' && selIds().length === 1) {
+      const tol = 18 / V.s, d1 = Math.hypot(w.x - so.x1, w.y - so.y1), d2 = Math.hypot(w.x - so.x2, w.y - so.y2);
+      const which = d1 <= tol && d1 <= d2 ? 1 : d2 <= tol ? 2 : 0;
+      if (which) {
+        const gp = [so['x' + which], so['y' + which]], group = [];
+        for (const q of S.objs) if (q.type === 'line') [1, 2].forEach(k => {
+          if (Math.hypot(q['x' + k] - gp[0], q['y' + k] - gp[1]) < 1e-6) group.push({ id: q.id, k });
+        });
+        op = { kind: 'end', gp, group, origAll: JSON.stringify(S.objs), p0: p, active: false };
+        updateUI(); return;
+      }
+    }
+    const o = pick(w);
+    if (o) {
+      const add = S.chain ? chainIds(o) : [o.id];
+      let ids = S.multi ? selIds().slice() : [];
+      const had = S.multi && add.every(i => ids.includes(i));
+      ids = had ? ids.filter(i => !add.includes(i)) : [...new Set([...ids, ...add])];
+      S.sels = ids; S.sel = !ids.length ? null : had ? ids[ids.length - 1] : o.id;
+      op = had || !ids.length ? { kind: 'pan', last: p }
+        : { kind: 'move', ids, start: w, p0: p, orig: JSON.stringify(S.objs.filter(q => ids.includes(q.id))), active: false };
+    } else { S.sel = null; S.sels = []; op = { kind: 'pan', last: p }; }
+    draw(); updateUI(); return;
+  }
+  S.sel = null;
+  if (S.tool === 'free') {
+    const sp0 = snapPt(w);
+    op = { kind: 'free', pts: [sp0 ? [sp0.x, sp0.y] : [w.x, w.y]], snapped: !!sp0 };
+    marks = sp0 ? [sp0] : []; draw(); updateUI(); return;
+  }
+  const sp = (S.tool === 'line' || S.tool === 'angle' || S.tool === 'rect') ? snapPt(w) : null;
+  op = { kind: 'draw', a: sp || { x: snx(w.x), y: sny(w.y) }, snapped: !!sp };
+  marks = sp ? [sp] : [];
+  draw(); updateUI();
+}
+function moveOp(p) {
+  if (op.kind === 'tap') { if (Math.hypot(p.x - op.p0.x, p.y - op.p0.y) > 8) op = { kind: 'pan', last: p }; return; }
+  if (op.kind === 'pan') {
+    V.ox += p.x - op.last.x; V.oy += p.y - op.last.y; op.last = p; draw();
+  } else if (op.kind === 'move') {
+    if (!op.active) { if (Math.hypot(p.x - op.p0.x, p.y - op.p0.y) < 5) return; op.active = true; }
+    const w = toW(p); let dx = w.x - op.start.x, dy = w.y - op.start.y;
+    if (S.snap) { dx = Math.round(dx); dy = Math.round(dy); }
+    for (const oo of JSON.parse(op.orig)) { const o = S.objs.find(q => q.id === oo.id); if (o) { Object.assign(o, oo); translate(o, dx, dy); clean(o); } }
+    draw(); updateUI();
+  } else if (op.kind === 'end') {
+    if (!op.active) { if (Math.hypot(p.x - op.p0.x, p.y - op.p0.y) < 4) return; op.active = true; }
+    S.objs = JSON.parse(op.origAll);
+    const w = toW(p), e = snapPt(w, op.gp), pt = e || { x: snx(w.x), y: sny(w.y) };
+    for (const g of op.group) {
+      const o = S.objs.find(q => q.id === g.id);
+      if (o) { o['x' + g.k] = pt.x; o['y' + g.k] = pt.y; }
+    }
+    marks = e ? [e] : []; draw(); updateUI();
+  } else if (op.kind === 'free') {
+    const w = toW(p), last = op.pts[op.pts.length - 1];
+    if (Math.hypot(w.x - last[0], w.y - last[1]) * V.s >= 2) { op.pts.push([w.x, w.y]); draw(); }
+  } else if (op.kind === 'draw') {
+    const w = toW(p), e = (S.tool === 'line' || S.tool === 'rect') ? (snapPt(w) || (S.perp && S.tool === 'line' ? perpPt(op.a, w) : null)) : null;
+    draft = makeDraft(S.tool, op.a, w, e);
+    marks = []; if (op.snapped) marks.push(op.a); if (e) marks.push(e);
+    draw(); updateUI();
+  }
+}
+function endOp() {
+  if (!op) return;
+  const o = op; op = null; marks = [];
+  if (o.kind === 'tap') {
+    if (S.tool === 'text') openText(toW(o.p0)); else cornerTap(toW(o.p0));
+  } else if (o.kind === 'draw') {
+    const d = draft; draft = null;
+    if (d && valid(d)) { clean(d); d.id = S.nextId++; S.objs.push(d); S.sel = d.id; commit(); }
+  } else if (o.kind === 'free') {
+    finishFree(o);
+  } else if ((o.kind === 'move' || o.kind === 'end') && o.active) commit();
+  draw(); updateUI();
+}
+function cancelOp() {
+  if (!op) return;
+  if (op.kind === 'move' && op.active) { for (const oo of JSON.parse(op.orig)) { const ob = S.objs.find(q => q.id === oo.id); if (ob) Object.assign(ob, oo); } }
+  if (op.kind === 'end' && op.active) S.objs = JSON.parse(op.origAll);
+  op = null; draft = null; marks = []; draw(); updateUI();
+}
+/* 3D-Modus: Zeiger-Ereignisse abfangen (drehen/zoomen/verschieben statt zeichnen) */
+{
+  const pt = new Map(); let dP = 1, mP = null, pan1 = false, tm = 0;
+  const on3 = () => pv3 && pvOn;
+  const dist = () => { const [a, b] = [...pt.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  const mid = () => { const [a, b] = [...pt.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  const busy = () => { pvBusy = true; clearTimeout(tm); tm = setTimeout(() => { pvBusy = false; draw(); }, 140); };
+  const zoomTo = (cx, cy, nz) => {
+    nz = clamp(nz, 0.2, 10); const r = nz / pvZoom, rc = cv.getBoundingClientRect(), mx = cx - rc.left - W / 2, my = cy - rc.top - H / 2;
+    pvPanX = mx - (mx - pvPanX) * r; pvPanY = my - (my - pvPanY) * r; pvZoom = nz;
+  };
+  cv.addEventListener('contextmenu', e => { if (on3()) e.preventDefault(); });
+  cv.addEventListener('pointerdown', e => {
+    if (!on3()) return; e.stopImmediatePropagation(); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    pt.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pt.size === 1) pan1 = e.pointerType === 'mouse' && (e.button === 1 || e.button === 2 || e.shiftKey);
+    if (pt.size === 2) { dP = dist(); mP = mid(); }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!on3()) return; e.stopImmediatePropagation(); const p = pt.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (pt.size === 2) {
+      const m = mid(), d = dist(); pvPanX += m.x - mP.x; pvPanY += m.y - mP.y; zoomTo(m.x, m.y, pvZoom * d / dP); dP = d; mP = m;
+    } else if (pan1) { pvPanX += dx; pvPanY += dy; }
+    else { pvYaw += dx * 0.01; pvPit = clamp(pvPit + dy * 0.01, 0.05, Math.PI / 2); }
+    busy(); draw();
+  });
+  const up = e => { if (!on3()) return; e.stopImmediatePropagation(); pt.delete(e.pointerId); if (pt.size === 1) { dP = 1; mP = null; } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('dblclick', e => { if (on3()) { pv3Reset(); draw(); } });
+  cv.addEventListener('wheel', e => { if (!on3()) return; e.preventDefault(); e.stopImmediatePropagation(); zoomTo(e.clientX, e.clientY, pvZoom * Math.exp(-e.deltaY * 0.0015)); busy(); draw(); }, { passive: false });
+}
+cv.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  const p = pos(e); ptrs.set(e.pointerId, p);
+  if (ptrs.size === 2) {
+    cancelOp();
+    const [a, b] = [...ptrs.values()];
+    gest = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+    return;
+  }
+  if (ptrs.size > 2) return;
+  startOp(p);
+});
+cv.addEventListener('pointermove', e => {
+  const p = pos(e); hover = toW(p);
+  if (!ptrs.has(e.pointerId)) { updateReadout(); return; }
+  ptrs.set(e.pointerId, p);
+  if (gest && ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+    zoomAt(mid.x, mid.y, d / gest.d); V.ox += mid.x - gest.mid.x; V.oy += mid.y - gest.mid.y;
+    gest = { d, mid }; draw(); updateReadout(); return;
+  }
+  if (!op) { updateReadout(); return; }
+  moveOp(p); updateReadout();
+});
+function release(e, cancel) {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (gest) { if (ptrs.size < 2) gest = null; return; }
+  if (cancel) cancelOp(); else endOp();
+}
+cv.addEventListener('pointerup', e => release(e, false));
+cv.addEventListener('pointercancel', e => release(e, true));
+cv.addEventListener('wheel', e => {
+  e.preventDefault(); const p = pos(e);
+  zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0015)); draw(); updateReadout();
+}, { passive: false });
+
+$('#tools').addEventListener('click', e => {
+  const b = e.target.closest('.tool'); if (!b) return;
+  S.tool = b.dataset.tool;
+  fl1 = null;
+  if (S.tool !== 'select' && S.tool !== 'hand') S.sel = null;
+  draw(); updateUI();
+});
+$('#aUndo').onclick = () => { if (hi > 0) restore(hi - 1); };
+$('#aRedo').onclick = () => { if (hi < hist.length - 1) restore(hi + 1); };
+const rot = d => { const o = selObj(); if (!o || o.type === 'circle' || o.type === 'arc') return; rotate(o, d); commit(); draw(); };
+$('#aRotL').onclick = () => rot(15);
+$('#aRotR').onclick = () => rot(-15);
+$('#aCopy').onclick = () => {
+  let ids = selIds(); if (!ids.length) return;
+  ids = [...new Set(ids.flatMap(i => chainIds(S.objs.find(q => q.id === i))))];
+  const grp = S.nextId++;
+  S.objs.filter(q => ids.includes(q.id)).forEach(q => { const c = JSON.parse(JSON.stringify(q)); c.id = S.nextId++; c.g = grp; S.objs.push(c); });
+  commit(); draw(); note(ids.length > 1 ? ids.length + ' Elemente kopiert (Kopie liegt exakt darunter)' : 'Kopiert (Kopie liegt exakt darunter)');
+};
+$('#aDel').onclick = () => { const ids = selIds(); if (!ids.length) return; S.objs = S.objs.filter(q => !ids.includes(q.id)); S.sel = null; S.sels = []; commit(); draw(); };
+$('#btnCheck').onclick = checkContour;
+$('#btnFit').onclick = () => { fit(); draw(); updateReadout(); };
+$('#btnOne').onclick = () => { oneToOne(); draw(); updateReadout(); };
+window.addEventListener('keydown', e => {
+  if (/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) $('#aRedo').click(); else $('#aUndo').click(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); $('#aCopy').click(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') $('#aDel').click();
+});
+
+$('#btnR').onclick = changeArc;
+$('#inR').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (selObj() && selObj().type === 'arc') changeArc(); $('#inR').blur(); } });
+
+/* ---------- Dialoge ---------- */
+const show = id => { $('#' + id).hidden = false; };
+const hideM = id => { $('#' + id).hidden = true; };
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('pointerdown', e => { if (e.target === m) m.hidden = true; }));
+
+$('#btnHelp').onclick = () => show('mHelp'); $('#helpClose').onclick = () => hideM('mHelp');
+function syncSet() {
+  document.querySelectorAll('#segOrigin button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.origin)));
+  $('#inW').value = S.aw; $('#inH').value = S.ah; $('#cbSnap').checked = S.snap; $('#cbPerp').checked = S.perp; $('#inBoard').value = S.board; $('#inSafe').value = S.safeZ;
+}
+$('#btnSet').onclick = () => { syncSet(); show('mSet'); };
+$('#btnSetClose').onclick = () => hideM('mSet');
+$('#segOrigin').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.origin = b.dataset.v; save(); syncSet(); draw(); updateUI();
+});
+['#inW', '#inH'].forEach(id => $(id).addEventListener('change', () => {
+  const w = parseFloat(String($('#inW').value).replace(',', '.')), h = parseFloat(String($('#inH').value).replace(',', '.'));
+  if (w >= 20 && w <= 1000) S.aw = w; if (h >= 20 && h <= 1000) S.ah = h;
+  syncSet(); save(); fit(); draw(); updateUI();
+}));
+$('#cbSnap').addEventListener('change', e => { S.snap = e.target.checked; save(); });
+$('#cbPerp').addEventListener('change', e => { S.perp = e.target.checked; });
+let clr = 0;
+$('#btnClear').onclick = () => {
+  const b = $('#btnClear');
+  if (!clr) { b.textContent = 'Wirklich leeren?'; clr = setTimeout(() => { b.textContent = 'Zeichnung leeren'; clr = 0; }, 3000); return; }
+  clearTimeout(clr); clr = 0; b.textContent = 'Zeichnung leeren';
+  S.objs = []; S.sel = null; commit(); draw(); hideM('mSet');
+};
+
+/* Maße per Eingabefeld ändern (Werte relativ zum Nullpunkt, in mm / Grad). */
+let dimKeys = [];
+function dimDef(o) {
+  const ox = OX(), oy = OY();
+  if (o.type === 'line') {
+    const dx = o.x2 - o.x1, dy = o.y2 - o.y1; let a = Math.atan2(dy, dx) / DEG; if (a < 0) a += 360;
+    return [['len', 'Länge mm', Math.hypot(dx, dy)], ['ang', 'Winkel °', a], ['x', 'Start X mm', o.x1 - ox], ['y', 'Start Y mm', o.y1 - oy]];
+  }
+  const pos = [['x', 'Mitte X mm', o.cx - ox], ['y', 'Mitte Y mm', o.cy - oy]];
+  if (o.type === 'rect') return [['w', 'Breite mm', o.w], ['h', 'Höhe mm', o.h], ['rot', 'Drehung °', o.rot], ...pos];
+  if (o.type === 'circle') return [['r', 'Radius mm', o.r], ['d', 'Durchmesser mm', o.r * 2], ...pos];
+  return [['s', 'Seitenlänge mm', 2 * o.r * Math.sin(Math.PI / o.n)], ['rot', 'Drehung °', o.rot], ...pos];
+}
+function openDim() {
+  const o = selObj(); if (!o || o.type === 'arc') return;
+  const def = dimDef(o); dimKeys = def.map(d => d[0]);
+  $('#dimFields').innerHTML = def.map(([k, l, v]) =>
+    `<label class="row"><span class="lbl">${l}</span><input id="d_${k}" type="number" step="any" inputmode="decimal" value="${Math.round(v * 100) / 100}"></label>`).join('');
+  $('#dimErr').textContent = ''; show('mDim');
+  const first = $('#d_' + dimKeys[0]); if (first) first.select();
+}
+function applyDim() {
+  const o = selObj(); if (!o) return;
+  const v = {};
+  for (const k of dimKeys) {
+    const n = parseFloat(String($('#d_' + k).value).replace(',', '.'));
+    if (!isFinite(n)) { $('#dimErr').textContent = 'Bitte gültige Zahlen eingeben.'; return; }
+    v[k] = n;
+  }
+  const ox = OX(), oy = OY();
+  if (o.type === 'line') {
+    if (v.len < 0.5) { $('#dimErr').textContent = 'Länge mindestens 0,5 mm.'; return; }
+    const old = [[o.x1, o.y1], [o.x2, o.y2]];
+    const nx1 = v.x + ox, ny1 = v.y + oy, nx2 = nx1 + v.len * Math.cos(v.ang * DEG), ny2 = ny1 + v.len * Math.sin(v.ang * DEG);
+    const nw = [[nx1, ny1], [nx2, ny2]];
+    /* verbundene Enden anderer Linien wandern mit */
+    for (const q of S.objs) if (q !== o && q.type === 'line') [1, 2].forEach(k => {
+      old.forEach((p, i) => { if (Math.hypot(q['x' + k] - p[0], q['y' + k] - p[1]) < 1e-6) { q['x' + k] = nw[i][0]; q['y' + k] = nw[i][1]; } });
+    });
+    o.x1 = nx1; o.y1 = ny1; o.x2 = nx2; o.y2 = ny2; delete o.ang;
+  } else if (o.type === 'rect') {
+    if (v.w < 0.5 || v.h < 0.5) { $('#dimErr').textContent = 'Breite und Höhe mindestens 0,5 mm.'; return; }
+    o.w = v.w; o.h = v.h; o.rot = ((v.rot % 360) + 360) % 360; o.cx = v.x + ox; o.cy = v.y + oy;
+  } else if (o.type === 'circle') {
+    const changedD = Math.abs(v.d - o.r * 2) > 1e-6 && Math.abs(v.r - o.r) < 1e-6;
+    const r = changedD ? v.d / 2 : v.r;
+    if (r < 0.5) { $('#dimErr').textContent = 'Radius mindestens 0,5 mm.'; return; }
+    o.r = r; o.cx = v.x + ox; o.cy = v.y + oy;
+  } else {
+    if (v.s < 0.5) { $('#dimErr').textContent = 'Seitenlänge mindestens 0,5 mm.'; return; }
+    o.r = v.s / (2 * Math.sin(Math.PI / o.n)); o.rot = ((v.rot % 360) + 360) % 360; o.cx = v.x + ox; o.cy = v.y + oy;
+  }
+  clean(o); commit(); hideM('mDim'); draw(); updateUI();
+}
+$('#aDim').onclick = openDim;
+$('#dimCancel').onclick = () => hideM('mDim');
+$('#dimOk').onclick = applyDim;
+$('#mDim').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyDim(); } });
+
+/* Werkzeugliste, Brettstärke, Frässtellen pro Kontur */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = id => parseFloat(String($(id).value).replace(',', '.'));
+const toolOf = id => S.tools.find(q => q.id === id) || S.tools[0];
+let toolCur = 1;
+function fillTools() {
+  if (!S.tools.some(q => q.id === toolCur)) toolCur = S.tools[0].id;
+  $('#toolSel').innerHTML = S.tools.map(q => `<option value="${q.id}">${esc(q.name)} · ${f(q.d)} mm${q.kind === 'v' ? ' · ' + f(q.ang || 60) + '°' : ''}</option>`).join('');
+  $('#toolSel').value = toolCur;
+  const q = toolOf(toolCur);
+  $('#tKind').value = q.kind || 'flat'; $('#tVrow').hidden = q.kind !== 'v'; $('#tAng').value = q.ang || 60; $('#tTip').value = q.tip ?? 0.2;
+  $('#tName').value = q.name; $('#tD').value = q.d; $('#tStep').value = q.step; $('#tFeed').value = q.feed; $('#tRpm').value = q.rpm;
+  $('#tDel').disabled = S.tools.length < 2;
+}
+$('#btnTools').onclick = () => { fillTools(); show('mTools'); };
+$('#tClose').onclick = () => hideM('mTools');
+$('#toolSel').onchange = () => { toolCur = Number($('#toolSel').value); fillTools(); };
+$('#tName').addEventListener('change', () => { toolOf(toolCur).name = $('#tName').value.trim() || 'Werkzeug'; save(); fillTools(); });
+[['#tD', 'd'], ['#tStep', 'step'], ['#tFeed', 'feed'], ['#tRpm', 'rpm']].forEach(([id, k]) => $(id).addEventListener('change', () => {
+  const v = num(id); if (v > 0) { toolOf(toolCur)[k] = v; save(); } fillTools();
+}));
+$('#tKind').onchange = () => { const q = toolOf(toolCur); q.kind = $('#tKind').value; if (q.kind === 'v') { q.ang = q.ang || 60; q.tip = q.tip ?? 0.2; } save(); fillTools(); };
+$('#tAng').addEventListener('change', () => { const v = num('#tAng'); if (v >= 10 && v <= 150) { toolOf(toolCur).ang = v; save(); } fillTools(); });
+$('#tTip').addEventListener('change', () => { const v = num('#tTip'); if (v >= 0 && v < toolOf(toolCur).d) { toolOf(toolCur).tip = v; save(); } fillTools(); });
+$('#tNew').onclick = () => { const q = { id: S.nextTool++, name: 'Fräser ' + (S.tools.length + 1), d: 2, feed: 300, rpm: 10000, step: 0.5 }; S.tools.push(q); toolCur = q.id; save(); fillTools(); };
+$('#tDel').onclick = () => { if (S.tools.length < 2) return; S.tools = S.tools.filter(q => q.id !== toolCur); save(); fillTools(); };
+$('#inBoard').addEventListener('change', () => { const v = num('#inBoard'); if (v >= 0.5 && v <= 50) S.board = v; syncSet(); save(); });
+$('#inSafe').addEventListener('change', () => { const v = num('#inSafe'); if (v >= 0.5 && v <= 50) S.safeZ = v; syncSet(); save(); });
+
+let cutSide = 'out', cutMode = 'through';
+function cutHint() {
+  const q = toolOf(Number($('#cutTool').value)), dep = cutMode !== 'through' ? num('#cutDepth') : S.board + THROUGH_EXTRA;
+  $('#cutDepthRow').hidden = cutMode === 'through'; $('#tabRows').hidden = cutMode !== 'through';
+  document.querySelectorAll('#segSide button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === cutSide)));
+  document.querySelectorAll('#segMode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === cutMode)));
+  if (cutMode === 'vcarve') {
+    $('#cutHint').textContent = q.kind !== 'v' ? 'V-Carve braucht einen Kegelfräser (Werkzeugliste).' : `Breite oben max. ${f(Math.min(q.d, (q.tip || 0) + 2 * dep * Math.tan((q.ang || 60) / 2 * DEG)))} mm. Mit Außenkontur und Insel(n) gemeinsam wählen: Insel bleibt stehen.`;
+    return;
+  }
+  if (cutMode === 'pocket') { $('#cutHint').textContent = `Tasche ${f(dep)} mm tief. Für Negativ: Außenkontur und Insel(n) gemeinsam wählen (Mehrfach), die größte ist die Tasche.`; return; }
+  $('#cutHint').textContent = dep > 0 ? `Tiefe ${f(dep)} mm · ${Math.ceil(dep / q.step - 1e-9)} Durchgänge à max. ${f(q.step)} mm · Vorschub ${f(q.feed)}` : '';
+}
+function openCut() {
+  const o = selObj(); if (!o) return;
+  $('#cutTool').innerHTML = S.tools.map(q => `<option value="${q.id}">${esc(q.name)} · ${f(q.d)} mm</option>`).join('');
+  $('#cutTool').value = toolOf(o.tool).id;
+  cutSide = o.side || 'out'; cutMode = o.vcarve ? 'vcarve' : o.pocket ? 'pocket' : o.depth > 0 ? 'engrave' : 'through';
+  $('#cutTabs').value = o.tabs || 0; $('#cutTabW').value = o.tabW || 3; $('#cutTabH').value = o.tabH || 1;
+  $('#cutDepth').value = o.depth > 0 ? o.depth : Math.min(0.5, S.board);
+  $('#cutErr').textContent = ''; cutHint(); show('mCut');
+}
+$('#aCut').onclick = openCut;
+function syncSelBtns() { $('#btnMulti').setAttribute('aria-pressed', String(S.multi)); $('#btnChain').setAttribute('aria-pressed', String(S.chain)); }
+$('#btnMulti').onclick = () => { S.multi = !S.multi; syncSelBtns(); };
+$('#btnChain').onclick = () => {
+  S.chain = !S.chain; syncSelBtns();
+  const o = selObj(); if (S.chain && o) S.sels = [...new Set([...(S.multi ? selIds() : []), ...chainIds(o)])];
+  draw(); updateUI();
+};
+$('#cutTool').onchange = cutHint; $('#cutDepth').addEventListener('input', cutHint);
+$('#segSide').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cutSide = b.dataset.v; cutHint(); } });
+$('#segMode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  cutMode = b.dataset.v; if (cutMode === 'engrave') cutSide = 'on'; else if (cutMode === 'pocket' || cutMode === 'vcarve') cutSide = 'in'; else if (cutSide === 'on') cutSide = 'out';
+  cutHint();
+});
+$('#cutCancel').onclick = () => hideM('mCut');
+$('#cutOk').onclick = () => {
+  const o = selObj(); if (!o) return;
+  const d = num('#cutDepth');
+  if (cutMode !== 'through' && !(d > 0 && d <= 100)) { $('#cutErr').textContent = 'Tiefe zwischen 0 und 100 mm (auch tiefer als das Brett möglich, dann in die Opferplatte).'; return; }
+  const tn = Math.round(num('#cutTabs')) || 0, tw = num('#cutTabW'), th = num('#cutTabH');
+  if (cutMode === 'through' && tn > 0 && !(tw > 0 && th > 0 && th < S.board)) { $('#cutErr').textContent = `Steg: Breite > 0 und Höhe zwischen 0 und ${f(S.board)} mm.`; return; }
+  if (cutMode === 'vcarve' && toolOf(Number($('#cutTool').value)).kind !== 'v') { $('#cutErr').textContent = 'V-Carve braucht einen Kegelfräser.'; return; }
+  let jobs = [{ ids: selIds(), isl: [] }];
+  if (cutMode === 'pocket' || cutMode === 'vcarve') {
+    const sel = selIds(), ps = buildPaths().filter(z => z.closed && z.ids.some(i => sel.includes(i)));
+    if (ps.length) {
+      /* Verschachtelung: gerade Tiefe = Außenkontur (wird gefräst), ungerade = Insel im kleinsten umgebenden Pfad */
+      const poly = ps.map(z => [z.start, ...z.segs.map(q => [q.x, q.y])]), area = ps.map(z => Math.abs(pathArea(normSegs(z))));
+      const par = ps.map((z, i) => { let b = -1; ps.forEach((_, k) => { if (k !== i && area[k] > area[i] && inPoly(poly[k], z.start[0], z.start[1]) && (b < 0 || area[k] < area[b])) b = k; }); return b; });
+      const dep = i => par[i] < 0 ? 0 : 1 + dep(par[i]);
+      jobs = [];
+      ps.forEach((z, i) => { if (dep(i) % 2) return; jobs.push({ ids: z.ids, isl: ps.flatMap((y, k) => par[k] === i ? y.ids : []) }); });
+    }
+  }
+  for (const jb of jobs) for (const q of S.objs.filter(z => jb.ids.includes(z.id))) {
+    if (jb.isl.length) q.islands = jb.isl; else delete q.islands;
+    if (cutMode === 'vcarve') q.vcarve = true; else delete q.vcarve;
+    q.tool = Number($('#cutTool').value); q.side = cutSide;
+    if (cutMode !== 'through') q.depth = d; else delete q.depth;
+    if (cutMode === 'pocket') q.pocket = true; else delete q.pocket;
+    if (cutMode === 'through' && tn > 0) { q.tabs = Math.min(tn, 12); q.tabW = tw; q.tabH = th; } else { delete q.tabs; delete q.tabW; delete q.tabH; }
+  }
+  commit(); hideM('mCut'); draw(); updateUI();
+};
+
+/* ---------- G-Code ---------- */
+/* Linien und Bögen zu Linienzügen verketten; Kreis, Viereck, Vieleck sind je ein geschlossener Zug. */
+function buildPaths() {
+  const paths = [], items = [], T = 0.01;
+  for (const o of S.objs) {
+    if (o.type === 'circle') paths.push({ o, ids: [o.id], closed: true, start: [o.cx + o.r, o.cy], segs: [{ t: 'A', x: o.cx + o.r, y: o.cy, i: -o.r, j: 0, ccw: true }] });
+    else if (o.type === 'rect' || o.type === 'poly') {
+      const v = verts(o); paths.push({ o, ids: [o.id], closed: true, start: v[0], segs: [...v.slice(1), v[0]].map(q => ({ t: 'L', x: q[0], y: q[1] })) });
+    } else if (o.type === 'line' || o.type === 'arc') items.push(o);
+  }
+  const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < T, used = new Set();
+  const findNext = (pt) => { for (const q of items) if (!used.has(q)) { const v = verts(q); if (near(v[0], pt)) return { q, rev: false }; if (near(v[1], pt)) return { q, rev: true }; } return null; };
+  const hasNeighbour = (q, k) => items.some(z => z !== q && verts(z).some(pt => near(pt, verts(q)[k])));
+  const order = [...items.filter(q => !hasNeighbour(q, 0) || !hasNeighbour(q, 1)), ...items];
+  for (const first of order) {
+    if (used.has(first)) continue;
+    const v = verts(first); let rev = !hasNeighbour(first, 0) ? false : !hasNeighbour(first, 1) ? true : false;
+    let cur = { q: first, rev }; const start = rev ? v[1] : v[0], segs = [], ids = []; let pt = start;
+    while (cur) {
+      used.add(cur.q); ids.push(cur.q.id); const w = verts(cur.q), e = cur.rev ? w[0] : w[1];
+      if (cur.q.type === 'arc') segs.push({ t: 'A', x: e[0], y: e[1], i: cur.q.cx - pt[0], j: cur.q.cy - pt[1], ccw: !cur.rev });
+      else segs.push({ t: 'L', x: e[0], y: e[1] });
+      pt = e; cur = findNext(pt);
+    }
+    paths.push({ o: first, ids, closed: segs.length > 1 && near(pt, start), start, segs });
+  }
+  return paths;
+}
+/* ---------- Fräserausgleich: Bahn um d versetzt, Ecken außen mit Bogen, innen verschnitten ---------- */
+function normSegs(p) {
+  const out = []; let a = p.start;
+  for (const s of p.segs) {
+    const b = [s.x, s.y];
+    if (s.t === 'L') out.push({ t: 'L', a, b });
+    else { const c = [a[0] + s.i, a[1] + s.j]; out.push({ t: 'A', a, b, c, r: Math.hypot(s.i, s.j), ccw: s.ccw }); }
+    a = b;
+  }
+  return out;
+}
+const angOf = (q, c) => Math.atan2(q[1] - c[1], q[0] - c[0]);
+function pathArea(N) {
+  if (N.length === 1 && N[0].t === 'A') return (N[0].ccw ? 1 : -1) * 2 * Math.PI * N[0].r * N[0].r; /* echte Fläche (wie Shoelace = 2x), damit Kreise beim Größenvergleich stimmen */
+  const pts = [];
+  for (const s of N) {
+    if (s.t === 'A') {
+      const a0 = angOf(s.a, s.c), a1 = angOf(s.b, s.c); let sw = s.ccw ? ((a1 - a0) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) : -(((a0 - a1) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI));
+      for (let k = 1; k < 8; k++) pts.push([s.c[0] + s.r * Math.cos(a0 + sw * k / 8), s.c[1] + s.r * Math.sin(a0 + sw * k / 8)]);
+    }
+    pts.push(s.b);
+  }
+  let A = 0; for (let i = 0; i < pts.length; i++) { const q = pts[i], r = pts[(i + 1) % pts.length]; A += q[0] * r[1] - r[0] * q[1]; }
+  return A;
+}
+function tangent(s, atEnd) {
+  if (s.t === 'L') { const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], l = Math.hypot(dx, dy); return [dx / l, dy / l]; }
+  const q = atEnd ? s.b : s.a, rx = (q[0] - s.c[0]) / s.r, ry = (q[1] - s.c[1]) / s.r;
+  return s.ccw ? [-ry, rx] : [ry, -rx];
+}
+function isect(A, B, v) {
+  const c = [];
+  const lineLine = (P, Q) => {
+    const d1 = [P.b[0] - P.a[0], P.b[1] - P.a[1]], d2 = [Q.b[0] - Q.a[0], Q.b[1] - Q.a[1]], den = d1[0] * d2[1] - d1[1] * d2[0];
+    if (Math.abs(den) < 1e-9) return;
+    const u = ((Q.a[0] - P.a[0]) * d2[1] - (Q.a[1] - P.a[1]) * d2[0]) / den; c.push([P.a[0] + d1[0] * u, P.a[1] + d1[1] * u]);
+  };
+  const lineCirc = (L, K) => {
+    const dx = L.b[0] - L.a[0], dy = L.b[1] - L.a[1], fx = L.a[0] - K.c[0], fy = L.a[1] - K.c[1];
+    const a = dx * dx + dy * dy, b = 2 * (fx * dx + fy * dy), cc = fx * fx + fy * fy - K.r * K.r, D = b * b - 4 * a * cc;
+    if (D < 0) return; const sq = Math.sqrt(D);
+    for (const u of [(-b - sq) / (2 * a), (-b + sq) / (2 * a)]) c.push([L.a[0] + dx * u, L.a[1] + dy * u]);
+  };
+  const circCirc = (K, M) => {
+    const dx = M.c[0] - K.c[0], dy = M.c[1] - K.c[1], dd = Math.hypot(dx, dy);
+    if (dd < 1e-9 || dd > K.r + M.r || dd < Math.abs(K.r - M.r)) return;
+    const a = (K.r * K.r - M.r * M.r + dd * dd) / (2 * dd), h = Math.sqrt(Math.max(0, K.r * K.r - a * a)), mx = K.c[0] + dx * a / dd, my = K.c[1] + dy * a / dd;
+    c.push([mx + h * dy / dd, my - h * dx / dd], [mx - h * dy / dd, my + h * dx / dd]);
+  };
+  if (A.t === 'L' && B.t === 'L') lineLine(A, B); else if (A.t === 'L') lineCirc(A, B); else if (B.t === 'L') lineCirc(B, A); else circCirc(A, B);
+  c.sort((x, y) => Math.hypot(x[0] - v[0], x[1] - v[1]) - Math.hypot(y[0] - v[0], y[1] - v[1]));
+  return c[0] || null;
+}
+/* side: +1 links der Laufrichtung, -1 rechts. Ergebnis ersetzt start/segs, oder { err }. */
+function offsetPath(p, side, d) {
+  const N = normSegs(p);
+  if (N.length === 1 && N[0].t === 'A' && p.closed) {
+    const s = N[0], r2 = s.r + (s.ccw ? -side : side) * d;
+    if (r2 < 0.05) return { err: 'Fräser ist größer als die Kontur.' };
+    const c = s.c; return { start: [c[0] + r2, c[1]], segs: [{ t: 'A', x: c[0] + r2, y: c[1], i: -r2, j: 0, ccw: s.ccw }] };
+  }
+  const off = [];
+  for (const s of N) {
+    if (s.t === 'L') {
+      const l = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), nx = -(s.b[1] - s.a[1]) / l * side * d, ny = (s.b[0] - s.a[0]) / l * side * d;
+      off.push({ t: 'L', a: [s.a[0] + nx, s.a[1] + ny], b: [s.b[0] + nx, s.b[1] + ny] });
+    } else {
+      const r2 = s.r + (s.ccw ? -side : side) * d; if (r2 < 0.05) return { err: 'Fräser ist größer als ein Bogen der Kontur.' };
+      const k = r2 / s.r, mv = q => [s.c[0] + (q[0] - s.c[0]) * k, s.c[1] + (q[1] - s.c[1]) * k];
+      off.push({ t: 'A', c: s.c, r: r2, ccw: s.ccw, a: mv(s.a), b: mv(s.b) });
+    }
+  }
+  const n = off.length, ins = new Array(n).fill(null);
+  for (let i = 0; i < (p.closed ? n : n - 1); i++) {
+    const j = (i + 1) % n, v = N[i].b, e = off[i].b, sp = off[j].a;
+    if (Math.hypot(e[0] - sp[0], e[1] - sp[1]) < 1e-6) continue;
+    const ti = tangent(N[i], true), tj = tangent(N[j], false), cr = ti[0] * tj[1] - ti[1] * tj[0];
+    if (cr * side < 0) ins[i] = { t: 'A', c: v, r: d, ccw: cr > 0, a: e, b: sp };
+    else {
+      const P = isect(off[i], off[j], v);
+      if (P) { off[i].b = P; off[j].a = P; } else ins[i] = { t: 'L', a: e, b: sp };
+    }
+  }
+  for (let i = 0; i < n; i++) if (off[i].t === 'L') {
+    if ((off[i].b[0] - off[i].a[0]) * (N[i].b[0] - N[i].a[0]) + (off[i].b[1] - off[i].a[1]) * (N[i].b[1] - N[i].a[1]) <= 0) return { err: 'Fräser ist zu groß für eine Seite der Kontur.' };
+  }
+  const seq = []; off.forEach((s, i) => { seq.push(s); if (ins[i]) seq.push(ins[i]); });
+  let prev = seq[0].a; const segs = [];
+  for (const s of seq) {
+    if (s.t === 'L') segs.push({ t: 'L', x: s.b[0], y: s.b[1] }); else segs.push({ t: 'A', x: s.b[0], y: s.b[1], i: s.c[0] - prev[0], j: s.c[1] - prev[1], ccw: s.ccw });
+    prev = s.b;
+  }
+  return { start: seq[0].a, segs };
+}
+const asc = s => String(s).replace(/[äÄ]/g, 'ae').replace(/[öÖ]/g, 'oe').replace(/[üÜ]/g, 'ue').replace(/ß/g, 'ss').replace(/[()]/g, '');
+const gn = v => { const r = Math.round(v * 1000) / 1000; return String(Object.is(r, -0) ? 0 : r); };
+const POCKET_OVER = 0.5; /* Bahnabstand Tasche = 50 % Fräserdurchmesser */
+/* Haltestege: geschlossene Bahn in Stücke teilen; Stücke im Stegbereich bekommen tab=true. null = Stege passen nicht. */
+function splitTabs(p, n, len) {
+  const N = normSegs(p), TP = Math.PI * 2, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const sw = s => s.t === 'L' ? 0 : dist(s.a, s.b) < 1e-6 ? TP : ((((s.ccw ? angOf(s.b, s.c) - angOf(s.a, s.c) : angOf(s.a, s.c) - angOf(s.b, s.c)) % TP) + TP) % TP);
+  const ls = N.map(s => s.t === 'L' ? dist(s.a, s.b) : s.r * sw(s)), L = ls.reduce((a, b) => a + b, 0);
+  if (!(len * n <= L * 0.8)) return null;
+  const iv = []; for (let k = 0; k < n; k++) { const c = (k + 0.5) * L / n; iv.push([c - len / 2, c + len / 2]); }
+  const inTab = x => iv.some(q => x > q[0] && x < q[1]), segs = []; let s0 = 0;
+  N.forEach((s, si) => {
+    const s1 = s0 + ls[si], cuts = [s0, s1];
+    for (const q of iv) for (const x of q) if (x > s0 + 1e-9 && x < s1 - 1e-9) cuts.push(x);
+    cuts.sort((a, b) => a - b);
+    const pt = t => { if (s.t === 'L') return [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t]; const an = angOf(s.a, s.c) + (s.ccw ? 1 : -1) * sw(s) * t; return [s.c[0] + s.r * Math.cos(an), s.c[1] + s.r * Math.sin(an)]; };
+    let prev = s.a;
+    for (let i = 1; i < cuts.length; i++) {
+      const e = i === cuts.length - 1 ? s.b : pt((cuts[i] - s0) / ls[si]), tab = inTab((cuts[i - 1] + cuts[i]) / 2);
+      segs.push(s.t === 'L' ? { t: 'L', x: e[0], y: e[1], tab } : { t: 'A', x: e[0], y: e[1], i: s.c[0] - prev[0], j: s.c[1] - prev[1], ccw: s.ccw, tab });
+      prev = e;
+    }
+    s0 = s1;
+  });
+  return { start: N[0].a, segs };
+}
+/* Punkte entlang einer Bahn (für Prüfungen) */
+function samplePath(p, st) {
+  const pts = [], TP = Math.PI * 2;
+  for (const s of normSegs(p)) {
+    if (s.t === 'L') { const l = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), m = Math.max(1, Math.ceil(l / st)); for (let i = 0; i < m; i++) pts.push([s.a[0] + (s.b[0] - s.a[0]) * i / m, s.a[1] + (s.b[1] - s.a[1]) * i / m]); }
+    else {
+      const a0 = angOf(s.a, s.c), a1 = angOf(s.b, s.c); let sw = (((s.ccw ? a1 - a0 : a0 - a1) % TP) + TP) % TP;
+      if (Math.hypot(s.a[0] - s.b[0], s.a[1] - s.b[1]) < 1e-6) sw = TP;
+      const m = Math.max(2, Math.ceil(s.r * sw / st)); for (let i = 0; i < m; i++) { const an = a0 + (s.ccw ? 1 : -1) * sw * i / m; pts.push([s.c[0] + s.r * Math.cos(an), s.c[1] + s.r * Math.sin(an)]); }
+    }
+  }
+  return pts;
+}
+/* Fallback für schwierige Formen (Einbuchtungen, Teilung der Bahn): Abstandsfeld auf Raster, Höhenlinien = Fräserbahnen.
+   Liefert null, wenn innen nichts mehr tiefer als der Versatz liegt (dann reichen die exakten Bahnen). */
+function gridRings(OP, IP, list, inPoly, errD) {
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const q of OP) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  const h = Math.max(0.2, Math.max(x1 - x0, y1 - y0) / 450), nx = Math.ceil((x1 - x0) / h) + 3, ny = Math.ceil((y1 - y0) / h) + 3, N = nx * ny;
+  x0 -= h * 1.5; y0 -= h * 1.5;
+  const INF = 1e12, f = new Float64Array(N), ins = new Uint8Array(N);
+  /* Innenmaske: Zeilenweise Schnittpunkte mit allen Konturen (gerade-ungerade-Regel) */
+  const polys = [OP, ...IP];
+  for (let j = 0; j < ny; j++) {
+    const y = y0 + (j + 0.5) * h, xs = [];
+    for (const P of polys) for (let k = 0, m = P.length - 1; k < P.length; m = k++) {
+      const a = P[k], b = P[m]; if ((a[1] > y) !== (b[1] > y)) xs.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]));
+    }
+    xs.sort((u, v) => u - v);
+    for (let k = 0; k + 1 < xs.length; k += 2) { const i0 = Math.max(0, Math.ceil((xs[k] - x0) / h - 0.5)), i1 = Math.min(nx - 1, Math.floor((xs[k + 1] - x0) / h - 0.5)); for (let i = i0; i <= i1; i++) ins[j * nx + i] = 1; }
+  }
+  for (let i = 0; i < N; i++) f[i] = ins[i] ? INF : 0;
+  /* exakte euklidische Distanztransformation (Felzenszwalb) */
+  const edt1 = (g, n, out) => {
+    const v = new Int32Array(n), z = new Float64Array(n + 1); let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF;
+    for (let q = 1; q < n; q++) {
+      let s; for (;;) { const r = v[k]; s = ((g[q] + q * q) - (g[r] + r * r)) / (2 * q - 2 * r); if (s <= z[k] && k > 0) k--; else break; }
+      if (g[q] >= INF && g[v[k]] >= INF) { /* beide unendlich: Reihenfolge egal */ }
+      k++; v[k] = q; z[k] = s; z[k + 1] = INF;
+    }
+    k = 0; for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; const r = v[k]; out[q] = (q - r) * (q - r) + g[r]; }
+  };
+  const col = new Float64Array(ny), o2 = new Float64Array(ny), row = new Float64Array(nx), o1 = new Float64Array(nx);
+  for (let i = 0; i < nx; i++) { for (let j = 0; j < ny; j++) col[j] = f[j * nx + i]; edt1(col, ny, o2); for (let j = 0; j < ny; j++) f[j * nx + i] = Math.min(o2[j], INF); }
+  for (let j = 0; j < ny; j++) { for (let i = 0; i < nx; i++) row[i] = f[j * nx + i]; edt1(row, nx, o1); for (let i = 0; i < nx; i++) f[j * nx + i] = o1[i]; }
+  const D = new Float32Array(N); let mx = 0;
+  for (let i = 0; i < N; i++) { D[i] = ins[i] ? Math.max(0, Math.sqrt(f[i]) * h - 1.1 * h) : 0; if (D[i] > mx) mx = D[i]; }
+  if (mx < errD + 0.5) return null;
+  const rings = [], X = i => x0 + (i + 0.5) * h, Y = j => y0 + (j + 0.5) * h;
+  for (const e of list) {
+    if (mx < e.d) break;
+    const L = e.d, adj = new Map(), pt = new Map();
+    const node = (kind, i, j, va, vb, ax, ay, bx, by) => { const key = kind + ',' + i + ',' + j; if (!pt.has(key)) { const t = (L - va) / (vb - va); pt.set(key, [ax + (bx - ax) * t, ay + (by - ay) * t]); } return key; };
+    const link = (a, b) => { (adj.get(a) || adj.set(a, []).get(a)).push(b); (adj.get(b) || adj.set(b, []).get(b)).push(a); };
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const a = D[j * nx + i], b = D[j * nx + i + 1], c = D[(j + 1) * nx + i + 1], d = D[(j + 1) * nx + i];
+      const m = (a >= L ? 1 : 0) | (b >= L ? 2 : 0) | (c >= L ? 4 : 0) | (d >= L ? 8 : 0); if (m === 0 || m === 15) continue;
+      const eB = () => node('h', i, j, a, b, X(i), Y(j), X(i + 1), Y(j)), eR = () => node('v', i + 1, j, b, c, X(i + 1), Y(j), X(i + 1), Y(j + 1)), eT = () => node('h', i, j + 1, d, c, X(i), Y(j + 1), X(i + 1), Y(j + 1)), eL = () => node('v', i, j, a, d, X(i), Y(j), X(i), Y(j + 1));
+      switch (m) {
+        case 1: case 14: link(eL(), eB()); break; case 2: case 13: link(eB(), eR()); break; case 3: case 12: link(eL(), eR()); break;
+        case 4: case 11: link(eR(), eT()); break; case 6: case 9: link(eB(), eT()); break; case 7: case 8: link(eL(), eT()); break;
+        case 5: link(eL(), eT()); link(eB(), eR()); break; case 10: link(eL(), eB()); link(eT(), eR()); break;
+      }
+    }
+    const seen = new Set();
+    for (const [k0] of adj) {
+      if (seen.has(k0)) continue;
+      const loop = []; let prev = null, cur = k0;
+      while (cur && !seen.has(cur)) { seen.add(cur); loop.push(pt.get(cur)); const nb = adj.get(cur), nx2 = nb.find(q => q !== prev && !seen.has(q)); prev = cur; cur = nx2; }
+      if (loop.length < 4) continue;
+      /* ausdünnen (Douglas-Peucker, 0,015 mm) */
+      const dp = (P, lo, hi, keep) => { let mdx = 0, mi = -1; const A = P[lo], B = P[hi]; for (let i = lo + 1; i < hi; i++) { const dd = dseg(P[i][0], P[i][1], A, B); if (dd > mdx) { mdx = dd; mi = i; } } if (mdx > 0.015) { keep[mi] = 1; dp(P, lo, mi, keep); dp(P, mi, hi, keep); } };
+      const P = loop.concat([loop[0]]), keep = new Uint8Array(P.length); keep[0] = keep[P.length - 1] = 1; const mid = P.length >> 1; keep[mid] = 1; dp(P, 0, mid, keep); dp(P, mid, P.length - 1, keep);
+      const Q = P.filter((_, i) => keep[i]);
+      rings.push({ closed: true, start: Q[0], segs: Q.slice(1).map(q => ({ t: 'L', x: q[0], y: q[1] })), d: e.d, z: e.z });
+    }
+  }
+  return rings;
+}
+/* Ringbahnen für Tasche/V-Carve: von der Außenkontur nach innen und von jeder Insel nach außen.
+   list: [{d: Versatz zur Wand, z: Tiefe oder null, rc: Fräserradius an der Oberfläche}] */
+function regionRings(p, isl, list) {
+  const poly = q => samplePath(q, 0.5), OP = poly(p), IP = isl.map(poly), out = [];
+  const dist = (P, x, y) => { let m = 1e9; for (let i = 0; i < P.length; i++) m = Math.min(m, dseg(x, y, P[i], P[(i + 1) % P.length])); return m; };
+  const ok = (pts, d, skip) => pts.every(([x, y]) => inPoly(OP, x, y) && dist(OP, x, y) >= d - 0.03 && IP.every((P, j) => j === skip || (!inPoly(P, x, y) && dist(P, x, y) >= d - 0.03)));
+  let errD = null;
+  const fam = (q, side, skip) => {
+    for (const e of list) {
+      const r = offsetPath(q, side, e.d); if (r.err) { errD = errD === null ? e.d : Math.min(errD, e.d); break; }
+      const g = { closed: true, start: r.start, segs: r.segs };
+      const rc = e.rc ?? e.d, pts = samplePath(g, 1), v = pts.map(pt => ok([pt], rc, skip)), nv = v.filter(Boolean).length;
+      if (nv === pts.length) { out.push({ ...g, d: e.d, z: e.z }); continue; }
+      if (!nv) { if (skip >= 0) break; continue; }
+      /* Ring teilweise gültig: nur die freien Stücke fräsen (Ecken zwischen Außenkontur und Insel bleiben nicht stehen) */
+      let s0 = v.findIndex(x => !x); /* Start an einer ungültigen Stelle, damit kein Stück über den Ringanfang geteilt wird */
+      const m = pts.length; let cur = [];
+      const flush = () => { if (cur.length > 1) out.push({ closed: false, start: cur[0], segs: cur.slice(1).map(q => ({ t: 'L', x: q[0], y: q[1] })), d: e.d, z: e.z }); cur = []; };
+      for (let k = 1; k <= m; k++) { const idx = (s0 + k) % m; if (v[idx]) cur.push(pts[idx]); else flush(); }
+      flush();
+    }
+  };
+  fam(p, pathArea(normSegs(p)) > 0 ? 1 : -1, -1);
+  const missing = [];
+  isl.forEach((q, j) => { const n0 = out.length; fam(q, pathArea(normSegs(q)) > 0 ? -1 : 1, j); if (out.length === n0) missing.push(j); });
+  /* Scheitert irgendein Versatz (Außenkontur oder Insel), fehlen Bahnen: dann Distanzfeld über alle Wände */
+  if (errD !== null) { const G = gridRings(OP, IP, list, inPoly, errD); if (G) return { rings: G, missing: [] }; }
+  return { rings: out, missing };
+}
+function genGcode() {
+  const warns = [], out = [], ox = OX(), oy = OY(), safe = S.safeZ, spin = S.spindle;
+  let paths = buildPaths();
+  if (!paths.length) return { warns: ['Keine Konturen gezeichnet.'], code: '' };
+  const ti = o => S.tools.indexOf(toolOf(o.tool));
+  const rank = o => o.depth > 0 ? 0 : o.side === 'in' ? 1 : o.side === 'on' ? 2 : 3;
+  paths = paths.map((p, i) => ({ ...p, n: i })).sort((a, b) => ti(a.o) - ti(b.o) || rank(a.o) - rank(b.o) || a.n - b.n);
+  /* Nur Konturen mit zugewiesenem Fräser (grün) werden gefräst. Nicht zugewiesene (z. B. Inseln einer Tasche) bleiben als Insel erhalten. */
+  const allPaths = paths; paths = paths.filter(p => p.o.tool != null);
+  if (!paths.length) return { warns: ['Keine Kontur mit Fräser. Zum Fräsen eine Kontur wählen und „Fräsen“ drücken.'], code: '' };
+  const open = paths.filter(p => !p.closed).length;
+  const openOff = paths.filter(p => !p.closed && ((p.o.side || 'out') !== 'on')).length;
+  if (open) warns.push(`${open} offene Kontur${open > 1 ? 'en' : ''}: Gravuren und Linien sind in Ordnung, Teile zum Ausschneiden müssen geschlossen sein (Kontur prüfen).`);
+  if (openOff) warns.push(`${openOff} offene Kontur${openOff > 1 ? 'en' : ''} mit Bahn außen/innen: Ohne geschlossene Kontur wird auf der Linie gefräst.`);
+  if (outside()) warns.push(`Zeichnung liegt außerhalb ${f(S.aw)} × ${f(S.ah)} mm.`);
+  const at = (x, y) => `X${gn(x - ox)} Y${gn(y - oy)}`;
+  out.push(`(CNC-Zeichen-App - Brett ${gn(S.board)} mm - Z0 = Oberseite Material)`,
+           `(Nullpunkt X0 Y0 = Zeichnungs-Nullpunkt: ${S.origin === 'center' ? 'Mitte' : 'Ecke unten links'})`,
+           'G21 G90 G17 G94', `G0 Z${gn(safe)}`);
+  let curTool = null;
+  paths.forEach((p, idx) => {
+    const o = p.o, tl = toolOf(o.tool);
+    let info = '', loops = null;
+    const pocket = !!o.pocket, vc = !!o.vcarve;
+    if (tl.kind === 'v' && !vc && !(o.depth > 0)) warns.push(`Kontur ${idx + 1}: Kegelfräser zum Ausschneiden/Taschen ungeeignet (Durchmesser gilt nur an der Oberkante).`);
+    if (pocket || vc) {
+      const what = vc ? 'V-Carve' : 'Tasche';
+      if (!p.closed) { warns.push(`Kontur ${idx + 1}: ${what} braucht eine geschlossene Kontur. Sie wird übersprungen.`); out.push(`(Kontur ${idx + 1} uebersprungen: nicht geschlossen)`); return; }
+      if (vc && tl.kind !== 'v') { warns.push(`Kontur ${idx + 1}: V-Carve braucht einen Kegelfräser. Sie wird übersprungen.`); out.push(`(Kontur ${idx + 1} uebersprungen: kein Kegelfraeser)`); return; }
+      const isl = allPaths.filter(z => z !== p && z.closed && z.ids.some(i => (o.islands || []).includes(i))), list = [];
+      let ord;
+      if (vc) {
+        const tn = Math.tan((tl.ang || 60) / 2 * DEG), tip = tl.tip || 0, zc = Math.min(o.depth, Math.max(0.05, (tl.d / 2 - tip / 2) / tn)), dc = tip / 2 + zc * tn;
+        for (let k = 1; k < 400; k++) { const d = tip / 2 + k * 0.3, z = (d - tip / 2) / tn; list.push(z < zc ? { d, z, rc: d } : { d, z: zc, rc: d }); }
+        ord = (x, y) => x.d - y.d;
+      } else {
+        for (let k = 0; k < 300; k++) { const d = tl.d / 2 + k * tl.d * POCKET_OVER; list.push({ d, z: null, rc: d }); }
+        ord = (x, y) => y.d - x.d;
+      }
+      const R = regionRings(p, isl, list);
+      if (!R.rings.length) { warns.push(`Kontur ${idx + 1}: Fräser zu groß für die ${what}. Sie wird übersprungen.`); out.push(`(Kontur ${idx + 1} uebersprungen: Fraeser zu gross)`); return; }
+      if (R.missing.length) warns.push(`Kontur ${idx + 1}: ${R.missing.length} Insel(n) liegen nicht in der ${what} oder zu nah am Rand und werden nicht umfahren.`);
+      if ((o.islands || []).length && !isl.length) warns.push(`Kontur ${idx + 1}: Inseln nicht mehr vorhanden.`);
+      loops = R.rings.sort(ord); info = ` - ${what} mit ${loops.length} Bahnen${isl.length ? ', ' + isl.length + ' Insel(n)' : ''}`;
+    } else if (p.closed && (o.side || 'out') !== 'on') {
+      const area = pathArea(normSegs(p)), r = offsetPath(p, (o.side === 'in' ? 1 : -1) * (area > 0 ? 1 : -1), tl.d / 2);
+      if (r.err) { warns.push(`Kontur ${idx + 1}: ${r.err} Sie wird übersprungen.`); out.push(`(Kontur ${idx + 1} uebersprungen: Fraeser zu gross)`); return; }
+      p = { ...p, start: r.start, segs: r.segs }; info = ` - Bahn ${o.side === 'in' ? 'innen' : 'aussen'}, Versatz ${gn(tl.d / 2)} mm`;
+    }
+    if (!loops) loops = [p];
+    const eng = o.depth > 0, depth = eng ? Math.min(o.depth, MAX_DEPTH) : S.board + THROUGH_EXTRA, n = Math.ceil(depth / tl.step - 1e-9);
+    let tp = null, tabZ = 0;
+    if (!eng && p.closed && o.tabs > 0) {
+      tabZ = -(S.board - o.tabH); tp = splitTabs(p, o.tabs, o.tabW + tl.d);
+      if (!tp) warns.push(`Kontur ${idx + 1}: Haltestege passen nicht auf die Kontur (zu kurz). Ohne Stege gefräst.`);
+      else info += ` - ${o.tabs} Haltestege ${gn(o.tabW)} x ${gn(o.tabH)} mm`;
+    }
+    if (tl !== curTool) {
+      if (curTool) { out.push(`G0 Z${gn(safe)}`); if (spin) out.push('M5'); out.push(`M0 (Werkzeugwechsel: ${asc(tl.name)})`); }
+      out.push(`(Werkzeug: ${asc(tl.name)} - Durchmesser ${gn(tl.d)} mm${tl.kind === 'v' ? ', Kegel ' + gn(tl.ang || 60) + ' Grad' : ''})`);
+      if (spin) out.push(`M3 S${gn(tl.rpm)}`, 'G4 P3');
+      curTool = tl;
+    }
+    out.push(`(Kontur ${idx + 1}: ${vc ? 'V-Carve' : pocket ? 'Tasche' : eng ? 'Gravur' : 'durchgehend'} ${gn(depth)} mm${vc ? '' : ' in ' + n + ' Durchgaengen'}${info})`);
+    const plunge = Math.max(1, Math.round(tl.feed / 3));
+    let pos = null;
+    const emit = (s, withF) => {
+      const fd = withF ? ` F${gn(tl.feed)}` : '', gc = s.ccw ? 'G3' : 'G2';
+      if (s.t === 'L') out.push(`G1 ${at(s.x, s.y)}${fd}`);
+      else if (pos && Math.hypot(pos[0] - s.x, pos[1] - s.y) < 1e-6) { /* Vollkreis: als zwei Halbkreise, sonst zeigen Viewer/Steuerungen ihn nicht */
+        const m = [2 * (pos[0] + s.i) - pos[0], 2 * (pos[1] + s.j) - pos[1]];
+        out.push(`${gc} ${at(m[0], m[1])} I${gn(s.i)} J${gn(s.j)}${fd}`, `${gc} ${at(s.x, s.y)} I${gn(-s.i)} J${gn(-s.j)}`);
+      } else out.push(`${gc} ${at(s.x, s.y)} I${gn(s.i)} J${gn(s.j)}${fd}`);
+      pos = [s.x, s.y];
+    };
+    /* Aufträge: V-Carve Ring für Ring (jeder Ring hat eigene Tiefe), sonst Schicht für Schicht */
+    const jobs = [];
+    if (vc) loops.forEach(lp => { const nn = Math.max(1, Math.ceil(lp.z / tl.step - 1e-9)); for (let k = 1; k <= nn; k++) jobs.push({ lp, z: -lp.z * k / nn }); });
+    else for (let k = 1; k <= n; k++) loops.forEach(lp => jobs.push({ lp, z: -depth * k / n }));
+    jobs.forEach(({ lp, z }, ji) => {
+      if (ji === 0 || lp !== jobs[ji - 1].lp || !lp.closed) out.push(ji === 0 ? `G0 Z${gn(safe)}` : 'G0 Z1', `G0 ${at(lp.start[0], lp.start[1])}`);
+      out.push(`G1 Z${gn(z)} F${plunge}`); pos = lp.start;
+      if (tp && z < tabZ - 1e-9) {
+        let lvl = z, needF = true;
+        tp.segs.forEach(sg => {
+          const want = sg.tab ? tabZ : z;
+          if (want !== lvl) { out.push(`G1 Z${gn(want)} F${plunge}`); lvl = want; needF = true; }
+          emit(sg, needF); needF = false;
+        });
+      } else lp.segs.forEach((sg, si) => emit(sg, si === 0));
+    });
+    out.push(`G0 Z${gn(safe)}`);
+  });
+  if (spin) out.push('M5');
+  out.push('G0 X0 Y0', 'M2');
+  return { warns, code: out.join('\n') + '\n', paths: paths.length };
+}
+function openGc() {
+  $('#cbSpin').checked = S.spindle;
+  const r = relRun ? relRun() : genGcode();
+  $('#gcWarn').innerHTML = r.warns.map(w => '⚠ ' + esc(w)).join('<br>');
+  $('#gcOut').value = r.code;
+  $('#gcInfo').textContent = r.info || (r.code ? `${r.paths} Kontur${r.paths > 1 ? 'en' : ''} · ${r.code.split('\n').length - 1} Zeilen` : '');
+  $('#gcCopy').disabled = $('#gcSave').disabled = !r.code;
+  show('mGc');
+}
+/* ---------- Bahn-Vorschau: liest den fertigen G-Code und zeichnet die Wege ---------- */
+function pvParse(code) {
+  const mv = [], ox = OX(), oy = OY(); let x = 0, y = 0, z = S.safeZ, g = 0, fd = 300, t = 0, TP = Math.PI * 2, tool = null;
+  for (const ln of code.split('\n')) {
+    const tc = /^\(Werkzeug: (.*?) - (.*)\)\s*$/.exec(ln);
+    if (tc) {
+      const st = S.tools.find(q => asc(q.name) === tc[1]), dm = /Durchmesser ([\d.]+)/.exec(tc[2]), an = /Kegel ([\d.]+)/.exec(tc[2]);
+      tool = { d: dm ? +dm[1] : st ? st.d : 3, k: /Kugel/.test(tc[2]) || (st && st.kind === 'ball') ? 'b' : an ? 'v' : 'f', ang: an ? +an[1] : 60, tip: st && st.tip || 0 }; continue;
+    }
+    const m = /^G([0-3])\b/.exec(ln); if (!m || ln.startsWith('(')) continue;
+    const v = k => { const r = new RegExp('\\b' + k + '(-?[\\d.]+)').exec(ln); return r ? parseFloat(r[1]) : null; };
+    g = +m[1]; const nx = v('X') ?? x, ny = v('Y') ?? y, nz = v('Z') ?? z, F = v('F'); if (F) fd = F;
+    let len = 0;
+    if (nx !== x || ny !== y) {
+      if (g < 2) { len = Math.hypot(nx - x, ny - y); mv.push({ g, tl: tool, z: nz, z0: z, pts: [[x + ox, y + oy], [nx + ox, ny + oy]] }); }
+      else {
+        const i = v('I') ?? 0, j = v('J') ?? 0, cx = x + i, cy = y + j, r = Math.hypot(i, j), a0 = Math.atan2(y - cy, x - cx), a1 = Math.atan2(ny - cy, nx - cx);
+        let sw = (((g === 3 ? a1 - a0 : a0 - a1) % TP) + TP) % TP; if (Math.hypot(nx - x, ny - y) < 1e-6) sw = TP;
+        const n = Math.max(2, Math.ceil(sw / 0.1)), pts = [];
+        for (let k = 0; k <= n; k++) { const a = a0 + (g === 3 ? 1 : -1) * sw * k / n; pts.push([cx + r * Math.cos(a) + ox, cy + r * Math.sin(a) + oy]); }
+        len = r * sw; mv.push({ g, tl: tool, z: nz, z0: z, pts });
+      }
+    } else { len = Math.abs(nz - z); if (nz !== z) mv.push({ g, tl: tool, z: nz, z0: z, v: 1, pts: [[x + ox, y + oy], [x + ox, y + oy]] }); }
+    if (g > 0) t += len / fd; else t += len / 1500;
+    x = nx; y = ny; z = nz;
+  }
+  return { mv, min: t };
+}
+function pvUpdate() {
+  const key = snapshot() + JSON.stringify(S.tools) + [S.board, S.safeZ, S.origin, S.spindle, relOn, relCode.length].join();
+  if (key !== pvKey) { pvKey = key; const r = pvParse((relOn && relCode ? relCode : genGcode().code) || ''); pvMoves = r.mv; pvInfo = r.min ? `Fräszeit ca. ${f(r.min)} min` : ''; }
+}
+function pvDraw(C) {
+  pvUpdate();
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const bins = {}; ctx.globalAlpha = .5; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.strokeStyle = C.mid; ctx.beginPath();
+  for (const m of pvMoves) {
+    if (m.v) continue;
+    if (m.g === 0) { m.pts.forEach((q, i) => i ? ctx.lineTo(X(q[0]), Y(q[1])) : ctx.moveTo(X(q[0]), Y(q[1]))); continue; }
+    const b = Math.round(clamp(-m.z / (relOn && relCode ? relDepth : S.board), 0, 1) * 8); (bins[b] = bins[b] || []).push(m);
+  }
+  ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = .9; ctx.lineWidth = 2;
+  for (const b in bins) {
+    ctx.strokeStyle = `hsl(${210 - 210 * b / 8} 85% 45%)`; ctx.beginPath();
+    for (const m of bins[b]) m.pts.forEach((q, i) => i ? ctx.lineTo(X(q[0]), Y(q[1])) : ctx.moveTo(X(q[0]), Y(q[1])));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+/* ---------- 3D-Ansicht der Bahnen (Orbit, ohne Bibliothek) ---------- */
+function pv3Draw(C) {
+  pvUpdate();
+  const cx = S.aw / 2, cy = S.ah / 2, cz = -S.board / 2, cyw = Math.cos(pvYaw), syw = Math.sin(pvYaw), cp = Math.cos(pvPit), sp = Math.sin(pvPit);
+  const sc = Math.min(W, H) * 0.42 / Math.max(Math.hypot(S.aw, S.ah) / 2, 1) * pvZoom;
+  const P = (x, y, z) => {
+    const a = x - cx, b = y - cy, c = (z - cz) * pvZex, x1 = a * cyw - b * syw, y1 = a * syw + b * cyw;
+    return [W / 2 + pvPanX + x1 * sc, H / 2 + pvPanY - (c * cp + y1 * sp) * sc];
+  };
+  const corner = (i, z) => P(i & 1 ? S.aw : 0, i & 2 ? S.ah : 0, z);
+  const lab = () => {
+    ctx.fillStyle = C.muted; ctx.font = '12px system-ui,sans-serif';
+    ctx.fillText('3D: ziehen = drehen · rechts/Umschalt = verschieben · Rad = Zoom · Doppelklick = Reset' + (pvInfo ? ' · ' + pvInfo : ''), 10, 18);
+  };
+  if (pvSim) {
+    const k = S.aw + ',' + S.ah + ',' + S.board; if (pvHFor !== pvMoves || pvHk !== k) pvSimBuild(k);
+    pvSimRender(sc, sp, cp, cyw, syw);
+    ctx.save(); ctx.lineWidth = 1.5; ctx.strokeStyle = C.ink; ctx.beginPath();
+    [0, 1, 3, 2].forEach((i, n) => { const q = corner(i, 0); n ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.stroke();
+    const o = P(OX(), OY(), 0); ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(o[0], o[1], 4, 0, 7); ctx.fill();
+    const gr = ctx.createLinearGradient(W - 110, 0, W - 10, 0); PV_STOPS.forEach(s => gr.addColorStop(s[0], `rgb(${s[1]},${s[2]},${s[3]})`));
+    ctx.fillStyle = gr; ctx.fillRect(W - 110, 30, 100, 8); ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.strokeRect(W - 110, 30, 100, 8);
+    ctx.restore(); lab(); ctx.fillStyle = C.muted; ctx.fillText('0', W - 110, 52); ctx.textAlign = 'right'; ctx.fillText(f(S.board) + ' mm', W - 10, 52); ctx.textAlign = 'left';
+    return;
+  }
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const face = (zz, fill) => {
+    ctx.beginPath(); [0, 1, 3, 2].forEach((i, k) => { const q = corner(i, zz); k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath();
+    if (fill) { ctx.globalAlpha = .35; ctx.fillStyle = C.sheet; ctx.fill(); ctx.globalAlpha = 1; } ctx.stroke();
+  };
+  ctx.lineWidth = 1; ctx.strokeStyle = C.muted;
+  face(-S.board, false);
+  ctx.beginPath(); for (let i = 0; i < 4; i++) { const a = corner(i, 0), b = corner(i, -S.board); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke();
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; face(0, true);
+  const o = P(OX(), OY(), 0); ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(o[0], o[1], 4, 0, 7); ctx.fill();
+  const seg = (m, a) => { const n = m.pts.length - 1; m.pts.forEach((q, i) => { const z = m.v ? (i ? m.z : m.z0) : m.z0 + (m.z - m.z0) * (n ? i / n : 1), r = P(q[0], q[1], z); i ? ctx.lineTo(r[0], r[1]) : ctx.moveTo(r[0], r[1]); }); };
+  const bins = {}; ctx.globalAlpha = .5; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.strokeStyle = C.mid; ctx.beginPath();
+  for (const m of pvMoves) {
+    if (m.g === 0) { seg(m); continue; }
+    const b = Math.round(clamp(-m.z / (relOn && relCode ? relDepth : S.board), 0, 1) * 8); (bins[b] = bins[b] || []).push(m);
+  }
+  ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = .95; ctx.lineWidth = 1.6;
+  for (const b in bins) { ctx.strokeStyle = `hsl(${210 - 210 * b / 8} 85% 45%)`; ctx.beginPath(); for (const m of bins[b]) seg(m); ctx.stroke(); }
+  ctx.restore();
+  lab();
+}
+/* ---------- Fräsbild: Materialabtrag je Werkzeug simulieren (Höhenfeld) ---------- */
+const PV_STOPS = [[0, 255, 255, 255], [.33, 30, 100, 255], [.66, 40, 190, 70], [1, 225, 35, 35]];
+function pvSimBuild(key) {
+  const aw = S.aw, ah = S.ah, B = S.board, c = Math.max(0.15, Math.sqrt(aw * ah / 70000)), nx = Math.max(1, Math.ceil(aw / c)), ny = Math.max(1, Math.ceil(ah / c));
+  const Hm = new Float32Array(nx * ny), DEF = { d: 3, k: 'f', ang: 60, tip: 0 };
+  const prof = (tl, dd) => {
+    if (tl.k === 'b') { const r = tl.d / 2; return r - Math.sqrt(Math.max(0, r * r - dd * dd)); }
+    if (tl.k === 'v') return Math.max(0, dd - tl.tip / 2) / Math.tan(tl.ang / 2 * Math.PI / 180);
+    return 0;
+  };
+  const stamp = (x, y, z, tl) => {
+    const r = tl.d / 2, R = Math.max(r, c * 0.7), ir = Math.ceil(R / c), i0 = Math.floor(x / c), j0 = Math.floor(y / c);
+    for (let j = Math.max(0, j0 - ir); j <= Math.min(ny - 1, j0 + ir); j++) for (let i = Math.max(0, i0 - ir); i <= Math.min(nx - 1, i0 + ir); i++) {
+      const dd = Math.hypot((i + .5) * c - x, (j + .5) * c - y); if (dd > R) continue;
+      const zz = z + prof(tl, Math.min(dd, r)); if (zz < Hm[j * nx + i]) Hm[j * nx + i] = zz;
+    }
+  };
+  for (const m of pvMoves) {
+    if (m.g === 0) continue;
+    const tl = m.tl || DEF, P = m.pts;
+    if (m.v) { stamp(P[0][0], P[0][1], Math.min(m.z, m.z0), tl); continue; }
+    let L = 0; const cum = [0]; for (let i = 1; i < P.length; i++) cum.push(L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    for (let i = 1; i < P.length; i++) {
+      const a = P[i - 1], b = P[i], sl = cum[i] - cum[i - 1], n = Math.max(1, Math.ceil(sl / (c * 0.5)));
+      for (let k = i > 1 ? 1 : 0; k <= n; k++) { const t = k / n, q = L ? (cum[i - 1] + sl * t) / L : 1; stamp(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, m.z0 + (m.z - m.z0) * q, tl); }
+    }
+  }
+  for (let i = 0; i < Hm.length; i++) { if (Hm[i] < -B) Hm[i] = -B; if (Hm[i] <= -B + 0.005) Hm[i] = -1e3; }
+  pvH = Hm; pvHnx = nx; pvHny = ny; pvHc = c; pvHFor = pvMoves; pvHk = key;
+}
+function pvSimRender(sc, sp, cp, cyw, syw) {
+  const rs = Math.max(pvBusy ? 2 : 1, Math.ceil(Math.sqrt(W * H / 450000))), w = Math.ceil(W / rs), h = Math.ceil(H / rs);
+  if (!pvOff || pvOff.width !== w || pvOff.height !== h) { pvOff = document.createElement('canvas'); pvOff.width = w; pvOff.height = h; }
+  const oc = pvOff.getContext('2d'), im = oc.createImageData(w, h), D = new Uint32Array(im.data.buffer);
+  const L1 = new Uint32Array(256), L2 = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255; let k = 1; while (k < PV_STOPS.length - 1 && PV_STOPS[k][0] < t) k++;
+    const a = PV_STOPS[k - 1], b = PV_STOPS[k], u = (t - a[0]) / (b[0] - a[0]), ch = n => a[n] + (b[n] - a[n]) * u;
+    L1[i] = (255 << 24) | (ch(3) << 16) | (ch(2) << 8) | ch(1); L2[i] = (255 << 24) | ((ch(3) * .68) << 16) | ((ch(2) * .68) << 8) | (ch(1) * .68);
+  }
+  const B = S.board, aw = S.aw, ah = S.ah, cx = aw / 2, cy = ah / 2, zx = pvZex, inv = 1 / pvHc, nx = pvHnx, ny = pvHny, Hm = pvH, c0 = B / 2 * zx, c1 = -c0;
+  for (let py = 0; py < h; py++) {
+    const v = (H / 2 + pvPanY - (py + .5) * rs) / sc;
+    for (let px = 0; px < w; px++) {
+      const u = ((px + .5) * rs - W / 2 - pvPanX) / sc, ya = (v - c0 * cp) / sp, yb = (v - c1 * cp) / sp;
+      const ux = u * cyw, uy = -u * syw, xa = cx + ux + ya * syw, yA = cy + uy + ya * cyw, dx = (yb - ya) * syw, dy = (yb - ya) * cyw;
+      let s0 = 0, s1 = 1, ok = true;
+      for (let ax = 0; ax < 2 && ok; ax++) {
+        const p = ax ? yA : xa, d = ax ? dy : dx, lim = ax ? ah : aw;
+        if (Math.abs(d) < 1e-9) { if (p < 0 || p > lim) ok = false; }
+        else { let ta = -p / d, tb = (lim - p) / d; if (ta > tb) { const q = ta; ta = tb; tb = q; } if (ta > s0) s0 = ta; if (tb < s1) s1 = tb; }
+      }
+      if (!ok || s0 >= s1) continue;
+      const n = Math.min(1500, Math.max(1, Math.ceil(Math.hypot(dx, dy) * (s1 - s0) / (pvHc * 0.7)), Math.ceil((s1 - s0) * 48))), dz = B * (s1 - s0) / n;
+      for (let k = 0; k <= n; k++) {
+        const s = s0 + (s1 - s0) * k / n, z = -B * s;
+        let i = ((xa + dx * s) * inv) | 0, j = ((yA + dy * s) * inv) | 0; if (i >= nx) i = nx - 1; if (j >= ny) j = ny - 1; if (i < 0) i = 0; if (j < 0) j = 0;
+        const hz = Hm[j * nx + i];
+        if (z <= hz) { const idx = Math.min(255, (-hz / B * 255) | 0); D[py * w + px] = (hz - z) > dz * 1.3 ? L2[idx] : L1[idx]; break; }
+      }
+    }
+  }
+  oc.putImageData(im, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(pvOff, 0, 0, w * rs, h * rs);
+}
+function pv3Sync() {
+  const on = pv3 && pvOn; $('#btnSim').hidden = !on; $('#btnSim').setAttribute('aria-pressed', String(pvSim)); $('#btnPv3').setAttribute('aria-pressed', String(on)); $('#btnZex').hidden = !on; $('#btnZex').textContent = 'Z×' + pvZex;
+}
+function pv3Reset() { pvYaw = -0.6; pvPit = 0.9; pvZoom = 1; pvPanX = pvPanY = 0; }
+$('#btnPv3').onclick = () => { pv3 = !pv3; if (pv3 && !pvOn) { $('#btnPv').click(); } pv3Sync(); draw(); };
+$('#btnSim').onclick = () => { pvSim = !pvSim; pv3Sync(); draw(); };
+$('#btnZex').onclick = () => { pvZex = pvZex === 1 ? 2 : pvZex === 2 ? 4 : pvZex === 4 ? 8 : 1; pv3Sync(); draw(); };
+$('#btnPv').onclick = () => {
+  pvOn = !pvOn; pvKey = ''; $('#btnPv').setAttribute('aria-pressed', String(pvOn)); pv3Sync(); draw();
+  if (pvOn) note(pvMoves.length ? `Vorschau: blau = flach, rot = tief, grau gepunktet = Eilgang. ${pvInfo}` : 'Keine Bahnen: Zeichnung ist leer.');
+};
+$('#btnGc').onclick = () => { relRun = null; openGc(); };
+$('#gcClose').onclick = () => hideM('mGc');
+$('#cbSpin').addEventListener('change', e => { S.spindle = e.target.checked; save(); openGc(); });
+$('#gcCopy').onclick = async () => {
+  const ta = $('#gcOut');
+  try { await navigator.clipboard.writeText(ta.value); } catch (e) { ta.focus(); ta.select(); document.execCommand('copy'); }
+  $('#gcInfo').textContent = 'In die Zwischenablage kopiert.';
+};
+$('#gcSave').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([$('#gcOut').value], { type: 'text/plain' }));
+  a.download = 'cnc-zeichnung.nc'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+
+/* Kalibrierung: Balken auf die bekannte Länge ziehen, daraus folgt Pixel pro mm. */
+const cal = { ref: 50, px: 200 };
+const calMax = () => Math.max(60, Math.floor($('#calwrap').clientWidth));
+function syncCal() {
+  const max = calMax(), min = Math.min(40, max - 1), rg = $('#calRange');
+  cal.px = clamp(cal.px, min, max);
+  rg.min = String(min); rg.max = String(max); rg.value = String(cal.px);
+  const bar = $('#calbar'); bar.style.width = cal.px + 'px';
+  const t = cal.px / cal.ref * 10;
+  bar.style.backgroundImage = `repeating-linear-gradient(90deg, var(--ink) 0, var(--ink) 1px, transparent 1px, transparent ${t}px)`;
+  $('#calOut').textContent = `${(cal.px / cal.ref).toFixed(2).replace('.', ',')} Pixel pro mm`;
+  $('#calRef').textContent = cal.ref;
+  document.querySelectorAll('#segRef button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === cal.ref)));
+}
+function openCal() {
+  hideM('mSet'); show('mCal');
+  const max = calMax();
+  cal.ref = [100, 50, 20].find(r => S.ppm * r <= max) || 20;
+  cal.px = S.ppm * cal.ref; syncCal();
+}
+$('#btnCal').onclick = openCal;
+$('#btnCal2').onclick = openCal;
+$('#segRef').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const ppm = cal.px / cal.ref; cal.ref = +b.dataset.v; cal.px = ppm * cal.ref; syncCal();
+});
+$('#calRange').addEventListener('input', e => { cal.px = parseFloat(e.target.value); syncCal(); });
+$('#calMinus').onclick = () => { cal.px -= .5; syncCal(); };
+$('#calPlus').onclick = () => { cal.px += .5; syncCal(); };
+$('#calCancel').onclick = () => hideM('mCal');
+$('#calOk').onclick = () => { S.ppm = cal.px / cal.ref; save(); hideM('mCal'); oneToOne(); draw(); updateUI(); };
+
+function exportProject(){
+
+  const project = {
+    version: 1,
+
+    objs: S.objs,
+    nextId: S.nextId,
+
+    aw: S.aw,
+    ah: S.ah,
+
+    origin: S.origin,
+    snap: S.snap,
+
+    board: S.board,
+    safeZ: S.safeZ,
+
+    spindle: S.spindle,
+
+    tools: S.tools,
+    nextTool: S.nextTool
+  };
+
+  const blob = new Blob(
+    [JSON.stringify(project, null, 2)],
+    { type: "application/json" }
+  );
+
+
+const a = document.createElement("a");
+
+a.href = URL.createObjectURL(blob);
+
+// Benutzer nach Dateinamen fragen
+let fileName = prompt("Projektname eingeben:", "Projekt");
+
+// Abbrechen gedrückt
+if (fileName === null) return;
+
+// Ungültige Windows-Zeichen entfernen
+fileName = fileName.trim();
+fileName = fileName.replace(/[\\/:*?"<>|]/g, "_");
+
+// Fallback falls leer
+if (!fileName) fileName = "Projekt";
+
+// Datum/Uhrzeit erzeugen
+const now = new Date();
+
+const timestamp =
+  now.getFullYear() + "-" +
+  String(now.getMonth() + 1).padStart(2, "0") + "-" +
+  String(now.getDate()).padStart(2, "0") + "_" +
+  String(now.getHours()).padStart(2, "0") + "-" +
+  String(now.getMinutes()).padStart(2, "0") + "-" +
+  String(now.getSeconds()).padStart(2, "0");
+
+// Dateiname setzen
+	a.download = `${fileName}_${timestamp}.cncjson`;
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+  }, 1000);
+}
+
+async function importProject(file){
+
+  try{
+
+    const txt = await file.text();
+
+    const data = JSON.parse(txt);
+
+    if(!Array.isArray(data.objs)){
+      throw new Error("Ungültige Datei");
+    }
+
+    S.objs = data.objs || [];
+    S.nextId = data.nextId || 1;
+
+    S.aw = data.aw || S.aw;
+    S.ah = data.ah || S.ah;
+
+    S.origin = data.origin || S.origin;
+
+    if(data.snap !== undefined){
+      S.snap = data.snap;
+    }
+
+    S.board = data.board || S.board;
+    S.safeZ = data.safeZ || S.safeZ;
+
+    if(data.spindle !== undefined){
+      S.spindle = data.spindle;
+    }
+
+    if(data.tools){
+      S.tools = data.tools;
+    }
+
+    if(data.nextTool){
+      S.nextTool = data.nextTool;
+    }
+
+    S.sel = null;
+    S.sels = [];
+
+    commit();
+
+    fit();
+    draw();
+
+    if(typeof updateUI === "function"){
+      updateUI();
+    }
+
+    note("Projekt geladen");
+
+  }
+  catch(err){
+
+    alert("Projektdatei konnte nicht geladen werden.");
+
+  }
+}
+
+$("#btnSaveProj").onclick = exportProject;
+
+$("#btnOpen").onclick = () => {
+  $("#fileOpenProj").click();
+};
+
+$("#fileOpenProj").addEventListener(
+  "change",
+  e => {
+
+    const file = e.target.files[0];
+
+    if(file){
+      importProject(file);
+    }
+
+    e.target.value = "";
+  }
+);
+
+
+/* ---------- Start ---------- */
+if (!load()) {
+  /* Beispiel, damit die Fläche nicht leer startet. Mit „Zeichnung leeren“ entfernen. */
+  S.objs = [
+    { id: 1, type: 'poly', n: 6, cx: 75, cy: 75, r: 30, rot: 0 },
+    { id: 2, type: 'circle', cx: 75, cy: 75, r: 10 }
+  ];
+  S.nextId = 3;
+}
+window.cncGetCode = () => { relRun = null; return genGcode().code; };
+hist = [snapshot()]; hi = 0;
+buildTools(); resize(); updateUI();
+new ResizeObserver(resize).observe(stage);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+try {
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+} catch (e) {}
+})();
+</script>
+
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));</script></body></html>
+<script>
+/* ---------- GRBL-Sender (Web Serial, Edge/Chrome) ---------- */
+(() => {
+const $ = s => document.querySelector(s), M = $('#mSend');
+const st = { port: null, rd: null, wr: null, open: false, poll: 0, state: 'getrennt', mpos: [0, 0, 0], wco: [0, 0, 0], wpos: null, fs: [0, 0],
+  queue: [], sent: [], used: 0, done: 0, total: 0, running: false, paused: false, segs: [], buf: '' };
+const enc = new TextEncoder(), RX = 120;
+const log = (t, c) => { const L = $('#sdLog'), d = document.createElement('div'); if (c) d.className = c; d.textContent = t; L.appendChild(d); while (L.childNodes.length > 300) L.firstChild.remove(); L.scrollTop = L.scrollHeight; };
+const wr = d => st.wr ? st.wr.write(typeof d === 'string' ? enc.encode(d) : Uint8Array.of(d)) : Promise.resolve();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fx = v => v == null ? '–' : v.toFixed(3);
+
+/* ---- Verbindung ---- */
+async function connect() {
+  if (!('serial' in navigator)) { log('Web Serial fehlt. Bitte Edge oder Chrome am PC benutzen (Datei per file:// oder https).', 'err'); return; }
+  try {
+    const port = await navigator.serial.requestPort();
+    await port.open({ baudRate: +$('#sdBaud').value });
+    st.port = port; st.wr = port.writable.getWriter(); st.open = true; st.buf = '';
+    log('Verbunden.'); ui(); readLoop(port);
+    st.poll = setInterval(() => { if (st.open) wr('?').catch(() => {}); }, 250);
+    setTimeout(() => wr('\n').catch(() => {}), 1500); /* Board startet beim Öffnen oft neu */
+  } catch (e) { log('Verbinden fehlgeschlagen: ' + e.message, 'err'); }
+}
+async function readLoop(port) {
+  const dec = new TextDecoder(); st.rd = port.readable.getReader();
+  try { for (;;) { const { value, done } = await st.rd.read(); if (done) break; feed(dec.decode(value, { stream: true })); } }
+  catch (e) { if (st.open) log('Verbindung verloren: ' + e.message, 'err'); }
+  finally { try { st.rd.releaseLock(); } catch (e) {} if (st.open) cleanup(); }
+}
+async function cleanup() {
+  st.open = false; clearInterval(st.poll); st.running = false; st.paused = false; st.sent = []; st.used = 0;
+  try { await st.rd.cancel(); } catch (e) {}
+  try { st.wr.releaseLock(); } catch (e) {}
+  await sleep(50); try { await st.port.close(); } catch (e) {}
+  st.port = st.wr = st.rd = null; st.state = 'getrennt'; ui(); log('Getrennt.');
+}
+$('#sdConn').onclick = () => st.open ? cleanup() : connect();
+
+/* ---- Empfang ---- */
+function feed(t) {
+  st.buf += t; const lines = st.buf.split(/\r?\n/); st.buf = lines.pop();
+  lines.forEach(l => { l = l.trim(); if (l) handle(l); });
+}
+function handle(l) {
+  if (l[0] === '<') return status(l.slice(1, -1));
+  if (l === 'ok') return ack();
+  if (l.startsWith('error')) { log(l, 'err'); return ack(l); }
+  log(l, /ALARM/i.test(l) ? 'err' : '');
+}
+function status(s) {
+  const p = s.split('|'); st.state = p[0]; let gotW = false;
+  p.slice(1).forEach(x => {
+    const [k, v] = x.split(':'); if (!v) return; const n = v.split(',').map(Number);
+    if (k === 'MPos') st.mpos = n; else if (k === 'WPos') { st.wpos = n; gotW = true; } else if (k === 'WCO') st.wco = n; else if (k === 'FS') st.fs = n; else if (k === 'F') st.fs = [n[0], 0];
+  });
+  if (!gotW) st.wpos = st.mpos.map((m, i) => m - st.wco[i]); else st.mpos = st.wpos.map((w, i) => w + st.wco[i]);
+  ui();
+}
+function ack(err) {
+  const l = st.sent.shift(); if (!l) return; st.used -= l.len + 1;
+  if (!l.manual) { st.done++; if (err) { st.running = false; st.paused = false; log(`Abbruch bei Zeile ${l.i + 1}: ${l.txt}`, 'err'); } }
+  pump(); ui();
+}
+
+/* ---- Senden (Zeichenzähler-Protokoll, 128-Byte-Puffer) ---- */
+function sendLine(txt, manual) {
+  if (!st.open) return false; const l = { txt, len: txt.length, manual: !!manual };
+  st.sent.push(l); st.used += l.len + 1; wr(txt + '\n').catch(e => log(e.message, 'err')); log(txt, 'tx'); return true;
+}
+function pump() {
+  while (st.running && st.queue.length) {
+    const l = st.queue[0]; if (st.used + l.len + 1 > RX) break;
+    st.queue.shift(); st.sent.push(l); st.used += l.len + 1; wr(l.txt + '\n').catch(() => {});
+    if (/^M0(\D|$)/.test(l.txt)) log('M0: Werkzeugwechsel. Danach „Weiter“ drücken.', 'err');
+  }
+  if (st.running && !st.queue.length && !st.sent.length) { st.running = false; log('Programm fertig.'); }
+}
+const clean = t => t.split(/\r?\n/).map(s => s.replace(/\(.*?\)/g, '').replace(/;.*$/, '').trim()).filter(Boolean);
+function load(code, name) {
+  if (st.running) return log('Während des Laufs nicht möglich.', 'err');
+  const L = clean(code || ''); st.prog = L.map((txt, i) => ({ txt, len: txt.length, i })); st.total = L.length; st.done = 0; st.segs = parse(L);
+  $('#sdInfo').textContent = L.length ? `${name || 'G-Code'}: ${L.length} Zeilen` : 'Kein G-Code geladen.'; ui();
+}
+$('#sdLoad').onclick = () => load(window.cncGetCode && window.cncGetCode(), 'Zeichnung');
+$('#sdFile').onclick = () => $('#sdFileIn').click();
+$('#sdFileIn').onchange = async e => { const f = e.target.files[0]; if (f) load(await f.text(), f.name); e.target.value = ''; };
+$('#sdStart').onclick = () => {
+  if (!st.open) return log('Nicht verbunden.', 'err');
+  if (!st.prog || !st.prog.length) return log('Kein G-Code geladen.', 'err');
+  if (st.running) return; if (!/^Idle/.test(st.state)) return log('Maschine nicht bereit (Status: ' + st.state + ').', 'err');
+  if (!confirm('Nullpunkt (X, Y, Z) gesetzt, Material gespannt, Fräser eingesetzt? Start?')) return;
+  st.queue = st.prog.slice(); st.done = 0; st.running = true; st.paused = false; log('Start.'); pump(); ui();
+};
+$('#sdPause').onclick = () => {
+  if (!st.open) return;
+  if (/^Hold/.test(st.state) || st.paused) { wr('~'); st.paused = false; } else { wr('!'); st.paused = true; }
+};
+$('#sdStop').onclick = async () => {
+  if (!st.open) return; st.running = false; st.queue = []; await wr('!'); await sleep(150); await wr(0x18);
+  st.sent = []; st.used = 0; st.paused = false; log('Gestoppt (Soft-Reset). Position evtl. verloren: Nullpunkt prüfen, ggf. $X.', 'err'); ui();
+};
+
+/* ---- Jog, Nullpunkt, Kommandos ---- */
+const ready = () => { if (!st.open) { log('Nicht verbunden.', 'err'); return false; } if (st.running) { log('Programm läuft.', 'err'); return false; } return true; };
+const step = () => Math.max(0.01, +$('#sdStep').value || 1), feedv = () => Math.max(1, +$('#sdFeed').value || 800);
+function jog(a) {
+  if (!ready()) return; const ax = a[0], d = (a[1] === '-' ? -1 : 1) * step();
+  sendLine(`$J=G21G91${ax}${+d.toFixed(3)}F${feedv()}`, true);
+}
+document.querySelectorAll('#mSend [data-j]').forEach(b => b.onclick = () => jog(b.dataset.j));
+document.querySelectorAll('#mSend [data-s]').forEach(b => b.onclick = () => { $('#sdStep').value = b.dataset.s; });
+document.querySelectorAll('#mSend [data-z]').forEach(b => b.onclick = () => ready() && sendLine('G10 L20 P1 ' + b.dataset.z, true));
+document.querySelectorAll('#mSend [data-c]').forEach(b => b.onclick = () => ready() && sendLine(b.dataset.c, true));
+$('#sdJogStop').onclick = () => st.open && wr(0x85);
+$('#sdGoXY').onclick = () => { if (!ready()) return; if (!st.wpos || st.wpos[2] < 3) sendLine('G90 G0 Z5', true); sendLine('G90 G0 X0 Y0', true); };
+$('#sdGoZ').onclick = () => ready() && sendLine('G90 G0 Z0', true);
+$('#sdZup').onclick = () => ready() && sendLine(`$J=G21G91Z5F${feedv()}`, true);
+$('#sdM3').onclick = () => ready() && sendLine('M3 S' + (+$('#sdS').value || 0), true);
+$('#sdM5').onclick = () => ready() && sendLine('M5', true);
+$('#sdReset').onclick = () => { if (!st.open) return; st.running = false; st.queue = []; st.sent = []; st.used = 0; wr(0x18); log('Reset gesendet.'); };
+$('#sdCmd').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim() && ready()) { sendLine(e.target.value.trim(), true); e.target.value = ''; } });
+
+/* ---- Tastatur (nur wenn Sender offen) ---- */
+document.addEventListener('keydown', e => {
+  if (M.hidden || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  const k = { ArrowRight: 'X+', ArrowLeft: 'X-', ArrowUp: 'Y+', ArrowDown: 'Y-', PageUp: 'Z+', PageDown: 'Z-' }[e.key];
+  if (k) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) jog(k); }
+}, true);
+
+/* ---- Anzeige ---- */
+function ui() {
+  const o = st.open, S = $('#sdState'), base = (st.state || '').split(':')[0];
+  S.textContent = o ? (st.running ? 'Läuft – ' : '') + base : 'getrennt'; S.className = 'sdstate' + (!o ? ' off' : /Alarm|Door/.test(base) ? ' alarm' : '');
+  $('#sdConn').textContent = o ? 'Trennen' : 'Verbinden';
+  ['X', 'Y', 'Z'].forEach((a, i) => { $('#dw' + a).textContent = o ? fx(st.wpos && st.wpos[i]) : '–'; $('#dm' + a).textContent = o ? fx(st.mpos[i]) : '–'; });
+  $('#sdFS').textContent = `Vorschub ${st.fs[0]} mm/min · Spindel ${st.fs[1]} U/min`;
+  $('#sdProg').max = st.total || 1; $('#sdProg').value = st.done;
+  if (st.total) $('#sdInfo').textContent = $('#sdInfo').textContent.replace(/ · .*$/, '') + ` · ${st.done}/${st.total}`;
+  $('#sdPause').textContent = (/^Hold/.test(st.state) || st.paused) ? 'Weiter' : 'Pause';
+  $('#sdStart').disabled = !o || st.running;
+  draw();
+}
+
+/* ---- G-Code → Segmente (nur Anzeige) ---- */
+function parse(lines) {
+  const segs = []; let x = 0, y = 0, z = 0, g = 0, abs = true;
+  lines.forEach((ln, li) => {
+    const w = {}; let m; const re = /([A-Z])\s*(-?\d*\.?\d+)/g; let isMove = false;
+    while ((m = re.exec(ln))) {
+      const c = m[1], v = parseFloat(m[2]);
+      if (c === 'G') { if (v === 90) abs = true; else if (v === 91) abs = false; else if (v <= 3) { g = v; isMove = true; } } else w[c] = v;
+    }
+    if (w.X == null && w.Y == null && w.Z == null) return;
+    const nx = w.X == null ? x : abs ? w.X : x + w.X, ny = w.Y == null ? y : abs ? w.Y : y + w.Y, nz = w.Z == null ? z : abs ? w.Z : z + w.Z;
+    const cut = g !== 0 && nz < 0;
+    if ((g === 2 || g === 3) && (w.I != null || w.J != null)) {
+      const cx = x + (w.I || 0), cy = y + (w.J || 0), r = Math.hypot(x - cx, y - cy);
+      let a0 = Math.atan2(y - cy, x - cx), a1 = Math.atan2(ny - cy, nx - cx), d = a1 - a0;
+      if (g === 3) { if (d <= 1e-9) d += 2 * Math.PI; } else if (d >= -1e-9) d -= 2 * Math.PI;
+      const n = Math.max(2, Math.ceil(Math.abs(d) / (Math.PI / 36))); let px = x, py = y;
+      for (let k = 1; k <= n; k++) { const a = a0 + d * k / n, qx = k === n ? nx : cx + r * Math.cos(a), qy = k === n ? ny : cy + r * Math.sin(a); segs.push([px, py, qx, qy, cut, li]); px = qx; py = qy; }
+    } else segs.push([x, y, nx, ny, cut, li]);
+    x = nx; y = ny; z = nz;
+  });
+  return segs;
+}
+let raf = 0;
+function draw() { if (!M.hidden && !raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
+function paint() {
+  const c = $('#sdCv'), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight; if (!W) return;
+  if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const cs = getComputedStyle(document.documentElement), col = n => cs.getPropertyValue(n).trim() || '#888';
+  let x0 = 0, y0 = 0, x1 = 10, y1 = 10;
+  st.segs.forEach(s => { x0 = Math.min(x0, s[0], s[2]); x1 = Math.max(x1, s[0], s[2]); y0 = Math.min(y0, s[1], s[3]); y1 = Math.max(y1, s[1], s[3]); });
+  const wp = st.open && st.wpos; if (wp) { x0 = Math.min(x0, wp[0]); x1 = Math.max(x1, wp[0]); y0 = Math.min(y0, wp[1]); y1 = Math.max(y1, wp[1]); }
+  const pad = 14, k = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (y1 - y0)), ox = pad + (W - 2 * pad - (x1 - x0) * k) / 2, oy = H - pad - (H - 2 * pad - (y1 - y0) * k) / 2;
+  const X = v => ox + (v - x0) * k, Y = v => oy - (v - y0) * k;
+  g.strokeStyle = col('--border'); g.lineWidth = 1; g.beginPath(); g.moveTo(X(0), Y(y0) + 4); g.lineTo(X(0), Y(y1) - 4); g.moveTo(X(x0) - 4, Y(0)); g.lineTo(X(x1) + 4, Y(0)); g.stroke();
+  const pass = (f, style, dash, w) => { g.strokeStyle = style; g.setLineDash(dash); g.lineWidth = w; g.beginPath(); st.segs.forEach(s => { if (f(s)) { g.moveTo(X(s[0]), Y(s[1])); g.lineTo(X(s[2]), Y(s[3])); } }); g.stroke(); };
+  pass(s => !s[4], col('--muted'), [2, 4], 1);
+  pass(s => s[4] && s[5] >= st.done, col('--accent'), [], 1.5);
+  pass(s => s[4] && s[5] < st.done, '#2e9e5b', [], 2);
+  g.setLineDash([]);
+  if (wp) { g.strokeStyle = col('--ink'); g.lineWidth = 1.5; g.beginPath(); g.arc(X(wp[0]), Y(wp[1]), 6, 0, 7); g.moveTo(X(wp[0]) - 11, Y(wp[1])); g.lineTo(X(wp[0]) + 11, Y(wp[1])); g.moveTo(X(wp[0]), Y(wp[1]) - 11); g.lineTo(X(wp[0]), Y(wp[1]) + 11); g.stroke(); }
+}
+
+/* ---- Öffnen/Schließen ---- */
+const openS = () => { M.hidden = false; if (!st.prog) $('#sdLoad').click(); ui(); };
+$('#btnSend').onclick = openS;
+$('#gcSend').onclick = () => { $('#mGc').hidden = true; load($('#gcOut').value, 'Zeichnung'); openS(); };
+$('#sdClose').onclick = () => { M.hidden = true; };
+M.addEventListener('pointerdown', e => { if (e.target === M) e.stopImmediatePropagation(); }, true); /* kein Schließen durch Daneben-Tippen */
+addEventListener('resize', draw);
+if (!('serial' in navigator)) log('Hinweis: Web Serial nur in Edge/Chrome am PC.');
+})();
+</script>
