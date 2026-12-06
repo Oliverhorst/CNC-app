@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#D24A05"><link rel="icon" href="icon-192.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>CNC-Zeichen-App</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,7 +51,7 @@ h1{font:700 17px/1.1 var(--font-display);letter-spacing:.01em;margin:0}
 .top-actions{display:flex;gap:6px}
 .top-actions .btn{padding:0 9px;font-size:13px}
 .brand h1{white-space:nowrap;font-size:16px!important}
-.top-actions{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}.top-actions::-webkit-scrollbar{display:none}.top-actions .btn{flex:none}.brand{flex:none}
+.top-actions{flex:none}
 #gcOut{width:100%;height:200px;resize:vertical;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--ink);font:12px/1.4 var(--font-mono);-webkit-user-select:text;user-select:text}
 .warnbox{color:#a4281f;font-size:13px;line-height:1.4}
 
@@ -145,7 +145,7 @@ input[type=number]{width:100%;min-height:40px;padding:0 10px;border:1px solid va
   <header class="top">
     <div class="brand">
       <h1>CNC-Zeichen-App</h1>
-      <span class="ver">Entwurf 3.5</span>
+      <span class="ver">Entwurf 3.6</span>
     </div>
     <div class="top-actions">
 		<button class="btn" id="btnOpen" type="button">Öffnen</button>
@@ -648,6 +648,7 @@ Dann „G-Code erzeugen“.
         <div class="sdrow"><span class="lbl">Nullpunkt</span>
           <button class="mini" data-z="X0" type="button">X=0</button><button class="mini" data-z="Y0" type="button">Y=0</button><button class="mini" data-z="Z0" type="button">Z=0</button><button class="mini" data-z="X0 Y0" type="button">XY=0</button><button class="mini" data-z="X0 Y0 Z0" type="button">Alle=0</button></div>
         <div class="sdrow"><span class="lbl">Fahre</span><button class="mini" id="sdGoXY" type="button">zu X0 Y0</button><button class="mini" id="sdGoZ" type="button">zu Z0</button><button class="mini" id="sdZup" type="button">Z +5</button></div>
+        <div class="sdrow"><label class="row check"><input id="cbHold" type="checkbox"><span>Motoren bestromt halten ($1=255)</span></label></div>
         <div class="sdrow"><span class="lbl">Spindel</span><input type="number" id="sdS" value="10000" min="0" step="1000" aria-label="Drehzahl"><button class="mini" id="sdM3" type="button">An</button><button class="mini" id="sdM5" type="button">Aus</button></div>
         <div class="sdrow"><button class="mini" data-c="$H" type="button">Referenzfahrt $H</button><button class="mini" data-c="$X" type="button">Entsperren $X</button><button class="mini" id="sdReset" type="button">Reset</button><button class="mini" data-c="$$" type="button">$$</button></div>
         <div id="sdLog" role="log"></div>
@@ -2678,7 +2679,524 @@ try {
 })();
 </script>
 
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));</script></body></html>
+<script>
+/* ---------- Sprache / Language (DE/EN) ---------- */
+(() => {
+const D = new Map(), R = [];
+`Entwurf 3.6|Draft 3.6
+Öffnen|Open
+Speichern|Save
+Maßstab|Scale
+Maschine|Machine
+Optionen|Options
+Hilfe|Help
+Mehrfach|Multi
+Ganze Kontur|Whole contour
+Vorschau|Preview
+Fräsbild|Milled view
+Kontur prüfen|Check contour
+Alles|All
+Radius ändern|Change radius
+Zurück|Undo
+Vor|Redo
+Maße|Dimensions
+Fräsen|Mill
+Kopieren|Copy
+Löschen|Delete
+Bedienungsanleitung|User manual
+Schließen|Close
+Nullpunkt|Origin
+Ecke unten links|Bottom-left corner
+Mitte|Center
+Arbeitsfläche in mm|Work area in mm
+Brettstärke und sichere Höhe in mm|Board thickness and safe height in mm
+Werkzeugliste|Tool list
+Relief aus Bild…|Relief from image…
+Auf 1 mm einrasten|Snap to 1 mm
+Linie rechtwinklig an Linie ansetzen|Attach line at right angle to line
+Maßstab kalibrieren|Calibrate scale
+Zeichnung leeren|Clear drawing
+Fertig|Done
+Schrift|Font
+Strich (Gravur auf Linie)|Stroke (engraving on line)
+Fläche (Tasche / V-Carve, fett)|Area (pocket / V-carve, bold)
+Höhe (mm)|Height (mm)
+Abstand|Spacing
+Abbrechen|Cancel
+Einfügen|Insert
+Relief aus Graustufenbild|Relief from grayscale image
+Höhe:|Height:
+weiß = hoch, schwarz = tief|white = high, black = low
+Breite mm|Width mm
+Tiefe mm|Depth mm
+Werkzeug (Kugelfräser)|Tool (ball-nose)
+Zeilenabstand mm|Line spacing mm
+Zustellung Schruppen|Roughing step-down
+Aufmaß Schlichten|Finishing allowance
+Vorher schruppen|Rough first
+Invertieren (schwarz = hoch)|Invert (black = high)
+G-Code erzeugen|Generate G-code
+Übernehmen|Apply
+Art|Type
+Flachfräser|Flat end mill
+Kegelfräser (V)|V-bit
+Kugelfräser|Ball-nose
+Durchmesser mm|Diameter mm
+Winkel ° / Spitze mm|Angle ° / Tip mm
+Zustellung mm|Step-down mm
+Vorschub mm/min|Feed mm/min
+Drehzahl S|Spindle speed S
+Neues Werkzeug|New tool
+Werkzeug|Tool
+Bahn|Path
+Außen|Outside
+Innen|Inside
+Auf Linie|On line
+Tiefe|Depth
+Durchgehend|Through
+Gravur|Engraving
+Tasche|Pocket
+V-Carve|V-carve
+Haltestege (Anzahl)|Tabs (count)
+Steg Breite mm|Tab width mm
+Steg Höhe mm|Tab height mm
+G-Code für GRBL|G-code for GRBL
+Spindel mit M3/M5 steuern|Control spindle with M3/M5
+Datei laden|Download file
+An Maschine|To machine
+Maschine (GRBL)|Machine (GRBL)
+Verbinden|Connect
+Trennen|Disconnect
+getrennt|disconnected
+Werkstück|Work
+Kein G-Code geladen.|No G-code loaded.
+Aus Zeichnung|From drawing
+Datei…|File…
+Weiter|Resume
+Stopp|Stop
+Schritt mm|Step mm
+Vorschub|Feed
+mm/min · Pfeiltasten, Bild↑/↓ = Z|mm/min · arrow keys, PgUp/PgDn = Z
+Fahre|Go
+zu X0 Y0|to X0 Y0
+zu Z0|to Z0
+Spindel|Spindle
+An|On
+Aus|Off
+Referenzfahrt $H|Homing $H
+Entsperren $X|Unlock $X
+Motoren bestromt halten ($1=255)|Keep motors energized ($1=255)
+Lege ein Lineal an den Balken und ändere die Länge, bis er genau|Hold a ruler against the bar and change its length until it measures exactly
+mm misst. Die Striche liegen alle 10 mm.|mm. The ticks are every 10 mm.
+Zeichenfläche|Drawing canvas
+Zwischen Relief-Bahn und Zeichnung in der Vorschau wechseln|Switch between relief path and drawing in the preview
+3D-Ansicht: ziehen = drehen, rechte Maustaste/Umschalt/zwei Finger = verschieben, Mausrad = Zoom, Doppelklick = zurücksetzen|3D view: drag = rotate, right mouse/Shift/two fingers = pan, wheel = zoom, double-click = reset
+Tiefe überhöhen|Exaggerate depth
+Gefrästes Brett simulieren (Werkzeugform, Tiefe als Farbe) oder nur Bahnen zeigen|Simulate milled board (tool shape, depth as color) or show paths only
+Werkzeuge|Tools
+Breite in mm|Width in mm
+Höhe in mm|Height in mm
+Brettstärke in mm|Board thickness in mm
+Sichere Höhe in mm|Safe height in mm
+Baudrate|Baud rate
+Jog-Vorschub mm/min|Jog feed mm/min
+Drehzahl|Spindle speed
+Befehl, Enter sendet|Command, Enter sends
+Kürzer|Shorter
+Balkenlänge|Bar length
+Länger|Longer
+Auswahl|Select
+Ansicht|View
+Linie|Line
+Winkel|Angle
+Freihand|Freehand
+Dreieck|Triangle
+Viereck|Rectangle
+Fünfeck|Pentagon
+Sechseck|Hexagon
+Kreis|Circle
+Bogen|Arc
+Form antippen. Leere Fläche: Ansicht schieben.|Tap a shape. Empty area: pan the view.
+Ziehe, um die Ansicht zu verschieben.|Drag to pan the view.
+Ziehe von Punkt zu Punkt. Enden rasten ein.|Drag from point to point. Ends snap.
+Ziehe. Winkel rastet alle 15° ein.|Drag. Angle snaps every 15°.
+Zeichne frei. Wird zu Geraden und Bögen vereinfacht.|Draw freely. Simplified into lines and arcs.
+Radius eingeben, dann eine markierte Ecke antippen.|Enter a radius, then tap a highlighted corner.
+Ziehe von einer Ecke zur gegenüberliegenden.|Drag from one corner to the opposite one.
+Ziehe vom Mittelpunkt nach außen.|Drag outward from the center.
+Zwei Finger: zoomen und verschieben|Two fingers: zoom and pan
+Fräsen ändert alle gewählten Objekte|Mill changes all selected objects
+Eine der Linien ist zu kurz.|One of the lines is too short.
+Die Linien liegen auf einer Geraden, da gibt es keine Ecke.|The lines are collinear, there is no corner.
+Gib einen Radius von mindestens 0,5 mm ein.|Enter a radius of at least 0.5 mm.
+Tippe auf eine Ecke oder nacheinander auf zwei Linien.|Tap a corner or tap two lines one after another.
+Linie 1 gewählt. Tippe jetzt die zweite Linie.|Line 1 selected. Now tap the second line.
+Der Bogen hängt nicht mehr an zwei Linien.|The arc is no longer attached to two lines.
+Bitte einen Text eingeben.|Please enter a text.
+Höhe zwischen 2 und 500 mm.|Height between 2 and 500 mm.
+Abstand zwischen 0 und 10.|Spacing between 0 and 10.
+Kein Zeichen der Schrift bekannt.|No character of the font known.
+Tasche oder V-Carve.|Pocket or V-carve.
+Gravur.|Engraving.
+Werkzeug ist nicht als Kugelfräser angelegt. Die Berechnung geht trotzdem von einer Kugelform aus.|Tool is not defined as a ball-nose cutter. The calculation assumes a ball shape anyway.
+Bild konnte nicht gelesen werden.|Image could not be read.
+Bitte zuerst ein Bild wählen.|Please select an image first.
+Breite ab 5 mm, Tiefe 0–100 mm, Zeilenabstand ab 0,05 mm.|Width from 5 mm, depth 0–100 mm, line spacing from 0.05 mm.
+Kontur geschlossen: keine offenen Stellen.|Contour closed: no open spots.
+Kontur geschlossen.|Contour closed.
+Länge mm|Length mm
+Winkel °|Angle °
+Höhe mm|Height mm
+Seitenlänge mm|Side length mm
+Bitte gültige Zahlen eingeben.|Please enter valid numbers.
+Länge mindestens 0,5 mm.|Length at least 0.5 mm.
+Breite und Höhe mindestens 0,5 mm.|Width and height at least 0.5 mm.
+Radius mindestens 0,5 mm.|Radius at least 0.5 mm.
+Seitenlänge mindestens 0,5 mm.|Side length at least 0.5 mm.
+V-Carve braucht einen Kegelfräser (Werkzeugliste).|V-carve needs a V-bit (tool list).
+Tiefe zwischen 0 und 100 mm (auch tiefer als das Brett möglich, dann in die Opferplatte).|Depth between 0 and 100 mm (deeper than the board is possible, then into the spoilboard).
+V-Carve braucht einen Kegelfräser.|V-carve needs a V-bit.
+Fräser ist größer als die Kontur.|Cutter is larger than the contour.
+Fräser ist größer als ein Bogen der Kontur.|Cutter is larger than an arc of the contour.
+Fräser ist zu groß für eine Seite der Kontur.|Cutter is too large for one side of the contour.
+Keine Kontur mit Fräser. Zum Fräsen eine Kontur wählen und „Fräsen“ drücken.|No contour with a cutter. To mill, select a contour and press "Mill".
+Kegelfräser zum Ausschneiden/Taschen ungeeignet (Durchmesser gilt nur an der Oberkante).|V-bit unsuitable for cutting out/pockets (diameter only applies at the top edge).
+V-Carve braucht einen Kegelfräser. Sie wird übersprungen.|V-carve needs a V-bit. Skipped.
+Inseln nicht mehr vorhanden.|Islands no longer exist.
+Haltestege passen nicht auf die Kontur (zu kurz). Ohne Stege gefräst.|Tabs do not fit on the contour (too short). Milled without tabs.
+Keine Bahnen: Zeichnung ist leer.|No paths: drawing is empty.
+In die Zwischenablage kopiert.|Copied to clipboard.
+Ungültige Datei|Invalid file
+Projekt geladen|Project loaded
+Projekt|Project
+Zeichnung|Drawing
+Projektname eingeben:|Enter project name:
+Projektdatei konnte nicht geladen werden.|Project file could not be loaded.
+Web Serial fehlt. Bitte Edge oder Chrome am PC benutzen (Datei per file:// oder https).|Web Serial missing. Please use Edge or Chrome on a PC (file via file:// or https).
+Verbunden.|Connected.
+Nicht verbunden.|Not connected.
+M0: Werkzeugwechsel. Danach „Weiter“ drücken.|M0: tool change. Then press "Resume".
+Während des Laufs nicht möglich.|Not possible while running.
+Nullpunkt (X, Y, Z) gesetzt, Material gespannt, Fräser eingesetzt? Start?|Origin (X, Y, Z) set, material clamped, cutter inserted? Start?
+Gestoppt (Soft-Reset). Position evtl. verloren: Nullpunkt prüfen, ggf. $X.|Stopped (soft reset). Position may be lost: check origin, unlock with $X if needed.
+Programm läuft.|Program running.
+Programm fertig.|Program finished.
+Hinweis: Web Serial nur in Edge/Chrome am PC.|Note: Web Serial only in Edge/Chrome on a PC.
+Motorhaltestrom nur im Stillstand änderbar.|Motor hold current can only be changed when idle.`
+.split('\n').forEach(l => { const i = l.indexOf('|'); D.set(l.slice(0, i), l.slice(i + 1)); });
+const tr = s => {
+  const k = s.trim(); if (!/[A-Za-zÄÖÜäöüß]{2}/.test(k)) return s;
+  let e = D.get(k);
+  if (e === undefined) for (const [re, f] of R) { const m = k.match(re); if (m) { e = f(...m.slice(1)); break; } }
+  if (e === undefined && k.includes('\n')) e = k.split('\n').map(tr).join('\n');
+  if (e === undefined && k.includes(' · ')) e = k.split(' · ').map(tr).join(' · ');
+  return e === undefined || e === k ? s : s.replace(k, () => e);
+};
+const lc = s => tr(s).toLowerCase();
+[
+ [/^(.+): (\d+) Zeilen$/, (a, n) => `${tr(a)}: ${n} lines`],
+ [/^(\d+) Zeilen$/, n => `${n} lines`],
+ [/^(\d+) Konturen?$/, n => `${n} contour${n > 1 ? 's' : ''}`],
+ [/^Vorschub (\S+)( mm\/min)?$/, (a, b) => `Feed ${a}${b || ''}`],
+ [/^Spindel (\S+)( U\/min)?$/, (a, b) => `Spindle ${a}${b ? ' rpm' : ''}`],
+ [/^Läuft – (.*)$/, a => 'Running – ' + a],
+ [/^Maschine nicht bereit \(Status: (.*)\)\.$/, a => `Machine not ready (status: ${a}).`],
+ [/^Verbinden fehlgeschlagen: (.*)$/, a => 'Connection failed: ' + a],
+ [/^Fehler: (.*)$/, a => 'Error: ' + a],
+ [/^Radius zu groß\. Maximal (.*)$/, a => 'Radius too large. Maximum ' + a],
+ [/^Text eingefügt \((\d+) Linien\)\. Zum Fräsen: Fräsen → (.*)$/, (n, a) => `Text inserted (${n} lines). To mill: Mill → ${tr(a)}`],
+ [/^Tiefe (.+) mm ist größer als das Brett \((.+) mm\)\. Es wird in die Opferplatte gefräst\.$/, (a, b) => `Depth ${a} mm exceeds the board (${b} mm). Milling into the spoilboard.`],
+ [/^Länge (.*)$/, a => 'Length ' + a],
+ [/^Winkel (.*)$/, a => 'Angle ' + a],
+ [/^Start (.+) → Ende (.+)$/, (a, b) => `Start ${a} → End ${b}`],
+ [/^Mitte X (.*)$/, a => 'Center X ' + a],
+ [/^Seite (.*)$/, a => 'Side ' + a],
+ [/^Umkreis-R (.*)$/, a => 'Circumradius ' + a],
+ [/^(\d+)-Eck$/, n => `${n}-gon`],
+ [/^(\d+) Lücken? geschlossen\.\s*(.*)$/, (n, a) => `${n} gap${n > 1 ? 's' : ''} closed. ${tr(a)}`.trim()],
+ [/^(\d+) Objekte gewählt$/, n => `${n} objects selected`],
+ [/^Außerhalb (.*)$/, a => 'Outside ' + a],
+ [/^Zeichnung liegt außerhalb (.*)$/, a => 'Drawing lies outside ' + a],
+ [/^Breite oben max\. (.+) mm\. Mit Außenkontur und Insel\(n\) gemeinsam wählen: Insel bleibt stehen\.$/, a => `Top width max. ${a} mm. Select outer contour and island(s) together: the island stays.`],
+ [/^Tasche (.+) mm tief\. Für Negativ: Außenkontur und Insel\(n\) gemeinsam wählen \(Mehrfach\), die größte ist die Tasche\.$/, a => `Pocket ${a} mm deep. For a negative: select outer contour and island(s) together (Multi), the largest is the pocket.`],
+ [/^Tiefe (.+) mm$/, a => `Depth ${a} mm`],
+ [/^(\d+) Durchgänge à max\. (.+) mm$/, (n, a) => `${n} passes of max. ${a} mm`],
+ [/^Steg: Breite > 0 und Höhe zwischen 0 und (.+) mm\.$/, a => `Tab: width > 0 and height between 0 and ${a} mm.`],
+ [/^(\d+) offene Konturen?: Gravuren und Linien sind in Ordnung, Teile zum Ausschneiden müssen geschlossen sein \(Kontur prüfen\)\.$/, n => `${n} open contour(s): engravings and lines are fine, parts to cut out must be closed (Check contour).`],
+ [/^(\d+) offene Konturen? mit Bahn außen\/innen: Ohne geschlossene Kontur wird auf der Linie gefräst\.$/, n => `${n} open contour(s) with outside/inside path: without a closed contour it is milled on the line.`],
+ [/^Kontur (\d+): (.*)$/, (n, a) => `Contour ${n}: ${tr(a)}`],
+ [/^(.+) braucht eine geschlossene Kontur\. Sie wird übersprungen\.$/, a => `${tr(a)} needs a closed contour. Skipped.`],
+ [/^Fräser zu groß für die (.+)\. Sie wird übersprungen\.$/, a => `Cutter too large for the ${lc(a)}. Skipped.`],
+ [/^(\d+) Insel\(n\) liegen nicht in der (.+) oder zu nah am Rand und werden nicht umfahren\.$/, (n, a) => `${n} island(s) are not inside the ${lc(a)} or too close to the edge and are not bypassed.`],
+ [/^(.+) Sie wird übersprungen\.$/, a => `${tr(a)} Skipped.`],
+ [/^Fräszeit ca\. (.*)$/, a => 'Milling time approx. ' + a]
+].forEach(r => R.push(r));
+
+const HELP_EN = `CNC DRAWING APP – USER MANUAL
+=============================
+
+With this app you draw shapes directly on screen (phone, tablet or PC),
+define how they should be milled, and generate G-code for GRBL machines.
+You can save the G-code or send it directly to the machine. All
+dimensions are in millimeters (mm).
+
+
+1. OVERVIEW
+-----------
+Top bar:
+  Open        Load a saved project (.cncjson / .json)
+  Save        Save project as .cncjson file
+  Scale       Calibrate the display scale (see 8.)
+  G-Code      Generate G-code (see 6.)
+  Machine     Connect to the GRBL machine (see 7.)
+  Options     Settings (see 2.)
+
+Tool bar (drawing tools):
+  Select, View, Line, Angle, Freehand, Radius, Triangle, Rectangle,
+  Pentagon, Hexagon, Circle, Text
+
+Action bar (for the selected object):
+  Undo / Redo, Dimensions, Mill, ↺ 15° / ↻ 15°, Copy, Delete
+
+View switches:
+  Multi, Whole contour, Preview, 3D, Check contour, All, 1:1
+
+The drawing is cached automatically in the browser. For a permanent
+backup please use "Save" regularly.
+
+
+2. FIRST SETUP (Options)
+------------------------
+Set these under "Options" before drawing:
+  Origin               "Bottom-left corner" or "Center" – this is the
+                       workpiece origin (X0 Y0) for the machine.
+  Work area            Width × height of the drawing area in mm.
+  Board thickness      Thickness of the workpiece in mm.
+  Safe height          Height above the workpiece for rapid moves.
+  Snap to 1 mm         Points snap to the 1 mm grid while drawing.
+  Attach line at       If on, the end of a new line (Line tool) snaps at
+  right angle to line  a right angle onto an existing line, also in the
+                       middle of the line (not only at start/end). Drag
+                       the end close to the line until the marker
+                       appears. The start point must not lie on that
+                       line. If the perpendicular point lies outside the
+                       line or the option is off, the line stays open.
+                       Applies only to single lines, not to rectangles/
+                       polygons or the Angle tool.
+  Tool list            Manage cutters (see 5.).
+  Relief from image…   Mill a grayscale image as 3D relief (see 9.).
+  Calibrate scale      see 8.
+  Clear drawing        Deletes ALL objects (save first if needed!).
+
+
+3. DRAWING
+----------
+Choose a tool, then tap/click or drag on the canvas:
+  Line        Set start and end point. Points snap to existing ends so
+              contours close cleanly.
+  Angle       Draw a line with a fixed angle.
+  Freehand    Draw freely with mouse/finger held down.
+  Radius      Rounds a corner: enter the radius (min. 0.5 mm) in the
+              "Radius" field, then tap the corner or tap two lines one
+              after another. To change an existing arc: select the arc,
+              enter the new radius, "Change radius".
+  Triangle, Rectangle, Pentagon, Hexagon, Circle
+              Drag out shapes.
+  Text        Opens a dialog: text, font, height (mm), spacing and mode:
+                Stroke = engraving on the line
+                Area   = pocket / V-carve (bold font)
+              "Insert" converts the text into lines.
+
+Moving the view:
+  Choose the "View" tool and drag; mouse wheel or two-finger gesture to
+  zoom. "All" shows the whole drawing, "1:1" the real scale.
+
+
+4. EDITING
+----------
+  Select      Tap an object. Dragging moves it.
+  Multi       Switch: select several objects one after another.
+  Whole contour  Switch: tapping selects the complete connected contour.
+  Dimensions  Change size/dimensions of the object by numeric input.
+  ↺ 15° / ↻ 15°  Rotate the selection in 15° steps.
+  Copy        Duplicates the selection.
+  Delete      Removes the selection.
+  Undo / Redo Undo / repeat.
+
+Keyboard (PC):
+  Ctrl+Z            Undo
+  Ctrl+Shift+Z      Redo
+  Ctrl+D            Copy
+  Del / Backspace   Delete
+
+"Check contour" shows open spots (gaps). Only closed contours can be
+milled as pocket, outside or inside cut. The message "Contour closed:
+no open spots" = everything is fine.
+
+
+5. DEFINING MILLING
+-------------------
+Select an object (or contour), then "Mill":
+  Path        Outside / Inside / On line (position of cutter vs. line)
+  Type        Through   – cut completely (cut out)
+              Engraving – scribe the line to the chosen depth
+              Pocket    – clear out an area
+              V-carve   – area with a V-bit, depth follows the width
+  Tool        Cutter from the tool list
+  Depth mm    Milling depth (for "Through" automatically board
+              thickness + 0.5)
+  Tabs        Count, width and height (mm) of small tabs that hold the
+              part in place while cutting out.
+"Apply" saves the setting on the object. Milled objects appear in the
+preview.
+
+Tool list (Options → Tool list):
+  Create a "New tool" or "Delete". Per tool: type (flat end mill,
+  V-bit, ball-nose), diameter, angle or tip (for V), step-down,
+  feed (mm/min) and spindle speed (S).
+
+
+6. PREVIEW AND G-CODE
+---------------------
+  Preview    Shows the calculated tool paths.
+  3D         3D view: drag = rotate, mouse wheel or two-finger pinch =
+             zoom (towards the pointer), right mouse button or
+             Shift+drag (on touchscreen: drag with two fingers) = pan,
+             double-click = reset. "Z×" exaggerates the depth.
+  Milled view  Only in 3D view. Simulates the milled board: each path
+             removes material with the real shape of its tool (flat end
+             mill, ball-nose, V-bit with tip angle and diameter; the
+             tool per path is taken from the G-code). The color shows
+             depth relative to board thickness: white = surface, then
+             blue, green, red = almost through. Fully cut-through spots
+             appear in the background color. The color bar at the top
+             right shows 0 to board thickness. Tap "Milled view" again
+             to return to the plain paths view. The simulation uses a
+             grid of about 70,000 cells (about 1 mm per cell at
+             300 x 200 mm); very fine details below one cell are
+             coarsened. While rotating/zooming it briefly computes
+             coarser and then redraws sharply. If the cutter has Z
+             depths greater than the board thickness, the spot counts
+             as cut through.
+  Relief     If a relief exists, you can switch between relief path
+             and drawing.
+
+"G-Code" opens the dialog "G-code for GRBL":
+  - Notes/warnings are shown at the top – please read them.
+  - "Control spindle with M3/M5" on/off (turn off if the spindle is
+    run by hand).
+  - Copy          Code to the clipboard
+  - Download file Save G-code as a file (download)
+  - To machine    Pass the code directly to the machine (see 7.)
+
+
+7. CONNECTING THE MACHINE (GRBL)
+--------------------------------
+Requirement: browser with Web Serial support (e.g. Chrome or Edge on
+PC/Android), machine connected via USB.
+
+  1. Open "Machine", choose the baud rate (usually 115200).
+  2. "Connect" and select the port.
+  3. Display: position in work and machine coordinates (X, Y, Z),
+     feed and spindle speed.
+  4. Set origin: move the cutter to the desired spot with the arrow
+     buttons (Y+/Y−/X−/X+, Z+/Z−). Step size: 0.1 / 1 / 10 / 50 mm.
+     On PC the arrow keys and Page up/down (Z) also work.
+     Set the origin with X=0, Y=0, Z=0, XY=0 or All=0.
+  5. Helpers: "to X0 Y0", "to Z0", "Z +5", spindle on/off,
+     Homing $H, Unlock $X, Reset, $$ (show settings).
+     Type your own commands in the command line and send with Enter.
+  6. "From drawing" loads the G-code of the current drawing, "File…"
+     a finished G-code file.
+  7. "Start" starts the job, "Pause" holds, "Stop" aborts. The progress
+     bar shows the status; the log below shows messages and errors.
+  8. "Keep motors energized ($1=255)": sets GRBL setting $1 to 255 so
+     the stepper motors stay powered when idle (e.g. during a tool
+     change). Unchecking restores $1=25. Only works when the machine is
+     idle; the setting is re-applied on connect.
+
+SAFETY: Clamp the workpiece firmly before starting, check the origin,
+keep the emergency stop within reach and never leave the machine
+running unattended. Check the G-code in the preview beforehand.
+
+
+8. CALIBRATING THE SCALE
+------------------------
+So that "1:1" matches real millimeters on your screen:
+  1. "Scale" (or Options → Calibrate scale).
+  2. Choose a reference length: 20, 50 or 100 mm.
+  3. Measure with a ruler and lengthen/shorten the bar with − / +
+     until it matches the chosen length.
+  4. "Apply".
+
+
+9. RELIEF FROM IMAGE
+--------------------
+Options → "Relief from image…" mills a grayscale image as a height
+relief (white = high, black = low):
+  Width / Depth mm       Size of the relief
+  Position X / Y mm      Location on the workpiece
+  Tool                   Choose a ball-nose cutter
+  Line spacing mm        Distance between paths (smaller = finer, longer)
+  Roughing step-down     Depth per roughing pass
+  Finishing allowance    Material left for finishing
+  Rough first            Coarse pre-machining beforehand
+  Invert                 Black = high instead of low
+Then "Generate G-code".
+
+
+10. TIPS AND TROUBLESHOOTING
+----------------------------
+  - Milling does not work: contour is open → "Check contour".
+  - Radius cannot be set: lines are parallel or radius smaller than
+    0.5 mm.
+  - Cannot connect: browser without Web Serial, or check USB cable/
+    driver; baud rate must match the machine.
+  - Machine in alarm state: "Unlock $X" or "Homing $H".
+  - Really back up the project: "Save" (.cncjson). The browser cache
+    can be cleared.
+  - Before first use, do a dry run in the air or on scrap material.`;
+
+let lang = 'de'; try { lang = localStorage.getItem('cncLang') || ((navigator.language || 'de').startsWith('de') ? 'de' : 'en'); } catch (e) {}
+const ATT = ['title', 'placeholder', 'aria-label'], nodes = new WeakMap(), attrs = new WeakMap();
+function doText(n) {
+  const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) return;
+  let r = nodes.get(n), cur = n.data;
+  if (!r) nodes.set(n, r = { de: cur, en: cur }); else if (cur !== r.de && cur !== r.en) r.de = cur;
+  const want = lang === 'en' ? (p.id === 'helpTxt' ? HELP_EN : tr(r.de)) : r.de;
+  r.en = want; if (cur !== want) n.data = want;
+}
+function doAttr(el, a) {
+  if (!el.hasAttribute(a)) return; let m = attrs.get(el); if (!m) attrs.set(el, m = {});
+  let r = m[a], cur = el.getAttribute(a);
+  if (!r) m[a] = r = { de: cur, en: cur }; else if (cur !== r.de && cur !== r.en) r.de = cur;
+  const want = lang === 'en' ? tr(r.de) : r.de; r.en = want; if (cur !== want) el.setAttribute(a, want);
+}
+function walk(root) {
+  if (root.nodeType === 3) return doText(root);
+  if (root.nodeType !== 1) return;
+  if (root.nodeName === 'SCRIPT' || root.nodeName === 'STYLE') return;
+  ATT.forEach(a => doAttr(root, a));
+  root.childNodes.forEach(walk);
+}
+const btn = document.createElement('button');
+btn.className = 'btn'; btn.type = 'button'; btn.id = 'btnLang'; btn.title = 'Sprache / Language';
+const bar = document.querySelector('.top-actions'); if (bar) bar.appendChild(btn);
+function apply() {
+  document.documentElement.lang = lang; btn.textContent = lang === 'en' ? 'DE' : 'EN'; walk(document.body);
+}
+btn.onclick = () => { lang = lang === 'en' ? 'de' : 'en'; try { localStorage.setItem('cncLang', lang); } catch (e) {} apply(); };
+new MutationObserver(ms => ms.forEach(m => {
+  if (m.type === 'characterData') doText(m.target);
+  else if (m.type === 'attributes') doAttr(m.target, m.attributeName);
+  else m.addedNodes.forEach(walk);
+})).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATT });
+const _c = window.confirm.bind(window), _a = window.alert.bind(window), _p = window.prompt.bind(window), T = m => lang === 'en' ? tr(String(m)) : m;
+window.confirm = m => _c(T(m)); window.alert = m => _a(T(m)); window.prompt = (m, d) => _p(T(m), d);
+apply();
+})();
+</script>
+</body></html>
 <script>
 /* ---------- GRBL-Sender (Web Serial, Edge/Chrome) ---------- */
 (() => {
@@ -2700,7 +3218,7 @@ async function connect() {
     st.port = port; st.wr = port.writable.getWriter(); st.open = true; st.buf = '';
     log('Verbunden.'); ui(); readLoop(port);
     st.poll = setInterval(() => { if (st.open) wr('?').catch(() => {}); }, 250);
-    setTimeout(() => wr('\n').catch(() => {}), 1500); /* Board startet beim Öffnen oft neu */
+    setTimeout(() => wr('\n').catch(() => {}), 1500); setTimeout(() => { if (hold && st.open) sendLine('$1=255', true); }, 2300); /* Board startet beim Öffnen oft neu */
   } catch (e) { log('Verbinden fehlgeschlagen: ' + e.message, 'err'); }
 }
 async function readLoop(port) {
@@ -2799,6 +3317,14 @@ $('#sdGoZ').onclick = () => ready() && sendLine('G90 G0 Z0', true);
 $('#sdZup').onclick = () => ready() && sendLine(`$J=G21G91Z5F${feedv()}`, true);
 $('#sdM3').onclick = () => ready() && sendLine('M3 S' + (+$('#sdS').value || 0), true);
 $('#sdM5').onclick = () => ready() && sendLine('M5', true);
+/* Haltestrom: $1=255 (Motoren bleiben bestromt) / $1=25 (Standard) */
+let hold = false; try { hold = localStorage.getItem('cncHold') === '1'; } catch (e) {}
+$('#cbHold').checked = hold;
+$('#cbHold').onchange = e => {
+  if (st.open && st.running) { e.target.checked = hold; return log('Motorhaltestrom nur im Stillstand änderbar.', 'err'); }
+  hold = e.target.checked; try { localStorage.setItem('cncHold', hold ? '1' : '0'); } catch (x) {}
+  if (st.open) sendLine(hold ? '$1=255' : '$1=25', true);
+};
 $('#sdReset').onclick = () => { if (!st.open) return; st.running = false; st.queue = []; st.sent = []; st.used = 0; wr(0x18); log('Reset gesendet.'); };
 $('#sdCmd').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim() && ready()) { sendLine(e.target.value.trim(), true); e.target.value = ''; } });
 
