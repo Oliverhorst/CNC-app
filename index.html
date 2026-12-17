@@ -145,7 +145,7 @@ input[type=number]{width:100%;min-height:40px;padding:0 10px;border:1px solid va
   <header class="top">
     <div class="brand">
       <h1>CNC-Zeichen-App</h1>
-      <span class="ver">Entwurf 3.7</span>
+      <span class="ver">Version 3.8</span>
     </div>
     <div class="top-actions">
 		<button class="btn" id="btnOpen" type="button">Öffnen</button>
@@ -406,9 +406,13 @@ Edge am PC/Android), Maschine per USB verbunden.
   5. Hilfsfunktionen: „zu X0 Y0“, „zu Z0“, „Z +5“, Spindel An/Aus,
      Referenzfahrt $H, Entsperren $X, Reset, $$ (Einstellungen anzeigen).
      Eigene Befehle in die Befehlszeile eingeben und mit Enter senden.
-  6. „Aus Zeichnung“ lädt den G-Code der aktuellen Zeichnung, „Datei…“
+  6. „Rahmen abfahren“ fährt die Außenmaße des Programms (Breite × Höhe,
+     unter der Vorschau angezeigt) einmal ab, ohne Spindel, mit dem
+     Jog-Vorschub. So prüfst du, ob das Werkstück ausreicht. Der Nullpunkt
+     muss vorher gesetzt sein. Bei Alarm passt der Verfahrweg nicht.
+  7. „Aus Zeichnung“ lädt den G-Code der aktuellen Zeichnung, „Datei…“
      eine fertige G-Code-Datei.
-  7. „Start“ startet den Auftrag, „Pause“ hält an, „Stopp“ bricht ab.
+  8. „Start“ startet den Auftrag, „Pause“ hält an, „Stopp“ bricht ab.
      Der Fortschrittsbalken zeigt den Stand; das Protokoll darunter
      zeigt Meldungen und Fehler.
 
@@ -667,6 +671,10 @@ Dann „G-Code erzeugen“.
           <button class="btn" id="sdLoad" type="button">Aus Zeichnung</button>
           <button class="btn" id="sdFile" type="button">Datei…</button>
           <input type="file" id="sdFileIn" accept=".nc,.gcode,.gc,.txt,.ngc,.tap" hidden>
+        </div>
+        <div class="sdrow">
+          <button class="btn" id="sdFrame" type="button" title="Fährt die Außenmaße des Programms einmal ab (ohne Spindel, bei sicherer Höhe) mit dem Jog-Vorschub">Rahmen abfahren</button>
+          <span class="mono" id="sdBox">Maße: –</span>
         </div>
         <div class="sdrow">
           <button class="btn primary" id="sdStart" type="button">Start</button>
@@ -2877,7 +2885,7 @@ try {
 /* ---------- Sprache / Language (DE/EN) ---------- */
 (() => {
 const D = new Map(), R = [];
-`Entwurf 3.7|Draft 3.7
+`Version 3.8|Version 3.8
 Öffnen|Open
 Speichern|Save
 Maßstab|Scale
@@ -2994,6 +3002,9 @@ Brettstärke in mm|Board thickness in mm
 Sichere Höhe in mm|Safe height in mm
 Baudrate|Baud rate
 Jog-Vorschub mm/min|Jog feed mm/min
+Rahmen abfahren|Trace frame
+Maße: –|Size: –
+Fährt die Außenmaße des Programms einmal ab (ohne Spindel, bei sicherer Höhe) mit dem Jog-Vorschub|Traces the outer dimensions of the program once (spindle off, at safe height) at the jog feed
 Drehzahl|Spindle speed
 Befehl, Enter sendet|Command, Enter sends
 Kürzer|Shorter
@@ -3113,6 +3124,8 @@ const lc = s => tr(s).toLowerCase();
  [/^(\d+) Konturen?$/, n => `${n} contour${n > 1 ? 's' : ''}`],
  [/^Vorschub (\S+)( mm\/min)?$/, (a, b) => `Feed ${a}${b || ''}`],
  [/^Spindel (\S+)( U\/min)?$/, (a, b) => `Spindle ${a}${b ? ' rpm' : ''}`],
+ [/^Maße: (\S+) × (\S+) mm \((.*)\)$/, (a, b, c) => `Size: ${a} × ${b} mm (${c})`],
+ [/^Rahmen (\S+) x (\S+) mm wird abgefahren.*$/, (a, b) => `Tracing frame ${a} x ${b} mm (spindle off). On alarm: dimensions exceed the travel range.`],
  [/^Läuft – (.*)$/, a => 'Running – ' + a],
  [/^Maschine nicht bereit \(Status: (.*)\)\.$/, a => `Machine not ready (status: ${a}).`],
  [/^Verbinden fehlgeschlagen: (.*)$/, a => 'Connection failed: ' + a],
@@ -3349,11 +3362,15 @@ PC/Android), machine connected via USB.
   5. Helpers: "to X0 Y0", "to Z0", "Z +5", spindle on/off,
      Homing $H, Unlock $X, Reset, $$ (show settings).
      Type your own commands in the command line and send with Enter.
-  6. "From drawing" loads the G-code of the current drawing, "File…"
+  6. "Trace frame" traces the outer dimensions of the program (width ×
+     height, shown below the preview) once, spindle off, at the jog
+     feed. Use it to check the workpiece is big enough. Set the origin
+     first. An alarm means the travel range is too small.
+  7. "From drawing" loads the G-code of the current drawing, "File…"
      a finished G-code file.
-  7. "Start" starts the job, "Pause" holds, "Stop" aborts. The progress
+  8. "Start" starts the job, "Pause" holds, "Stop" aborts. The progress
      bar shows the status; the log below shows messages and errors.
-  8. "Keep motors energized ($1=255)": sets GRBL setting $1 to 255 so
+  9. "Keep motors energized ($1=255)": sets GRBL setting $1 to 255 so
      the stepper motors stay powered when idle (e.g. during a tool
      change). Unchecking restores $1=25. Only works when the machine is
      idle; the setting is re-applied on connect.
@@ -3585,6 +3602,7 @@ function ui() {
   $('#sdConn').textContent = o ? 'Trennen' : 'Verbinden';
   ['X', 'Y', 'Z'].forEach((a, i) => { $('#dw' + a).textContent = o ? fx(st.wpos && st.wpos[i]) : '–'; $('#dm' + a).textContent = o ? fx(st.mpos[i]) : '–'; });
   $('#sdFS').textContent = `Vorschub ${st.fs[0]} mm/min · Spindel ${st.fs[1]} U/min`;
+  const bb = bbox(); $('#sdBox').textContent = bb ? `Maße: ${(bb[2] - bb[0]).toFixed(1)} × ${(bb[3] - bb[1]).toFixed(1)} mm (X ${bb[0].toFixed(1)}…${bb[2].toFixed(1)}, Y ${bb[1].toFixed(1)}…${bb[3].toFixed(1)})` : 'Maße: –';
   $('#sdProg').max = st.total || 1; $('#sdProg').value = st.done;
   if (st.total) $('#sdInfo').textContent = $('#sdInfo').textContent.replace(/ · .*$/, '') + ` · ${st.done}/${st.total}`;
   $('#sdPause').textContent = (/^Hold/.test(st.state) || st.paused) ? 'Weiter' : 'Pause';
@@ -3615,6 +3633,21 @@ function parse(lines) {
   });
   return segs;
 }
+/* Außenmaße der Fräsbahn (nur Schnitt-Segmente, sonst alle): [x0,y0,x1,y1] */
+function bbox() {
+  let L = st.segs.filter(s => s[4]); if (!L.length) L = st.segs; if (!L.length) return null;
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+  L.forEach(s => { a = Math.min(a, s[0], s[2]); c = Math.max(c, s[0], s[2]); b = Math.min(b, s[1], s[3]); d = Math.max(d, s[1], s[3]); });
+  return [a, b, c, d];
+}
+$('#sdFrame').onclick = () => {
+  const bb = bbox(); if (!bb) return log('Kein G-Code geladen.', 'err'); if (!ready()) return;
+  const f = feedv(), n = v => +v.toFixed(3), [a, b, c, d] = bb;
+  if (!st.wpos || st.wpos[2] < 3) sendLine('G90 G0 Z5', true);
+  sendLine('G90 G0 X' + n(a) + ' Y' + n(b), true);
+  [[c, b], [c, d], [a, d], [a, b]].forEach(p => sendLine(`G90 G1 X${n(p[0])} Y${n(p[1])} F${f}`, true));
+  log(`Rahmen ${n(c - a)} x ${n(d - b)} mm wird abgefahren (Spindel aus). Beim Alarm: Maße passen nicht in den Verfahrweg.`);
+};
 let raf = 0;
 function draw() { if (!M.hidden && !raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
 function paint() {
@@ -3629,6 +3662,7 @@ function paint() {
   const X = v => ox + (v - x0) * k, Y = v => oy - (v - y0) * k;
   g.strokeStyle = col('--border'); g.lineWidth = 1; g.beginPath(); g.moveTo(X(0), Y(y0) + 4); g.lineTo(X(0), Y(y1) - 4); g.moveTo(X(x0) - 4, Y(0)); g.lineTo(X(x1) + 4, Y(0)); g.stroke();
   const pass = (f, style, dash, w) => { g.strokeStyle = style; g.setLineDash(dash); g.lineWidth = w; g.beginPath(); st.segs.forEach(s => { if (f(s)) { g.moveTo(X(s[0]), Y(s[1])); g.lineTo(X(s[2]), Y(s[3])); } }); g.stroke(); };
+  const bb = bbox(); if (bb) { g.strokeStyle = '#d98a00'; g.lineWidth = 1; g.setLineDash([6, 3]); g.strokeRect(X(bb[0]), Y(bb[3]), (bb[2] - bb[0]) * k, (bb[3] - bb[1]) * k); g.setLineDash([]); }
   pass(s => !s[4], col('--muted'), [2, 4], 1);
   pass(s => s[4] && s[5] >= st.done, col('--accent'), [], 1.5);
   pass(s => s[4] && s[5] < st.done, '#2e9e5b', [], 2);
