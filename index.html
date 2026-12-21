@@ -185,12 +185,11 @@ input[type=checkbox],input[type=range]{accent-color:var(--accent2)}
   <header class="top">
     <div class="brand">
       <h1>CNC-Zeichen-App</h1>
-      <span class="ver">Version 4.0</span>
+      <span class="ver">Version 4.1</span>
     </div>
     <div class="top-actions">
 		<button class="btn" id="btnOpen" type="button">Öffnen</button>
 		<button class="btn" id="btnSaveProj" type="button">Speichern</button>
-		<button class="btn" id="btnCal" type="button">Maßstab</button>
 		<button class="btn primary" id="btnGc" type="button">G-Code</button>
 		<button class="btn" id="btnSend" type="button">Maschine</button>
 		<button class="btn" id="btnSet" type="button">Optionen</button>
@@ -273,7 +272,6 @@ senden. Alle Maße sind in Millimetern (mm).
 Obere Leiste:
   Öffnen      Gespeichertes Projekt (.cncjson / .json) laden
   Speichern   Projekt als .cncjson-Datei sichern
-  Maßstab     Anzeige-Maßstab kalibrieren (siehe 8.)
   G-Code      G-Code erzeugen (siehe 6.)
   Maschine    Verbindung zur GRBL-Maschine (siehe 7.)
   Optionen    Einstellungen (siehe 2.)
@@ -485,7 +483,7 @@ Der Dialog „Maschine“ hat vier Seiten: Steuern, Auftrag, Fläche, Maschine.
 8. MASSSTAB KALIBRIEREN
 -----------------------
 Damit „1:1“ auf deinem Bildschirm echten Millimetern entspricht:
-  1. „Maßstab“ (oder Optionen → Maßstab kalibrieren).
+  1. Optionen → Maßstab kalibrieren.
   2. Referenzlänge wählen: 20, 50 oder 100 mm.
   3. Mit Lineal nachmessen und mit − / + den Balken verlängern/verkürzen,
      bis er der gewählten Länge entspricht.
@@ -550,6 +548,7 @@ Dann „G-Code erzeugen“.
       </div>
     </div>
     <div class="row inline"><button class="btn" id="btnTools" type="button">Werkzeugliste</button><button class="btn" id="btnRel" type="button">Relief aus Bild…</button></div>
+    <div class="row inline"><span class="lbl">Sprache / Language</span><span id="langSlot"></span></div>
     <label class="row check"><input id="cbSnap" type="checkbox"><span>Auf 1 mm einrasten</span></label>
     <label class="row check"><input id="cbPerp" type="checkbox"><span>Linie rechtwinklig an Linie ansetzen</span></label>
     <div class="row inline">
@@ -723,7 +722,7 @@ Dann „G-Code erzeugen“.
     <div class="snd">
       <div class="col">
         <div id="xView"><canvas id="xCv"></canvas>
-          <div class="xtools"><span style="padding:0 8px;line-height:30px">Brett</span><input type="number" id="xBw" value="600" min="10" aria-label="Brett Breite mm"><input type="number" id="xBh" value="400" min="10" aria-label="Brett Höhe mm">
+          <div class="xtools"><span style="padding:0 8px;line-height:30px">Brett</span><label class="check" title="Brettgröße = Arbeitsfläche aus den Optionen"><input id="xBsync" type="checkbox" checked><span>wie Arbeitsfläche</span></label><input type="number" id="xBw" value="600" min="10" aria-label="Brett Breite mm"><input type="number" id="xBh" value="400" min="10" aria-label="Brett Höhe mm">
             <label class="check"><input id="xRap" type="checkbox"><span>Eilgänge zeigen</span></label><button class="mini" id="xClr" type="button">Spur leeren</button></div>
         </div>
         <progress id="xProg" value="0" max="1"></progress>
@@ -785,6 +784,7 @@ Dann „G-Code erzeugen“.
           </div>
           <div class="xpage" id="xp-surf">
             <div class="xc"><span class="lbl">Opferplatte planfräsen</span>
+              <div class="sdrow"><span class="lbl" style="width:110px">Werkzeug</span><select id="xStl" aria-label="Werkzeug aus der Werkzeugliste" style="flex:1;min-width:0"></select></div>
               <div class="sdrow"><span class="lbl" style="width:110px">Start X / Y</span><input type="number" id="xSx" value="0"><input type="number" id="xSy" value="0"></div>
               <div class="sdrow"><span class="lbl" style="width:110px">Breite × Höhe</span><input type="number" id="xSw" value="600"><input type="number" id="xSh" value="400"></div>
               <div class="sdrow"><span class="lbl" style="width:110px">Fräser Ø mm</span><input type="number" id="xSd" value="20"><span class="lbl">Bahnabstand %</span><input type="number" id="xSpc" value="60"></div>
@@ -806,6 +806,10 @@ Dann „G-Code erzeugen“.
             <div class="xc"><span class="lbl">Konsole</span><div id="xLog" role="log"></div>
               <div class="sdrow"><input type="text" id="xCmd" placeholder="Befehl, Enter sendet" autocomplete="off" style="flex:1;width:auto"></div>
               <div class="sdrow"><button class="mini" data-c="$G" type="button">$G</button><button class="mini" data-c="$#" type="button">$#</button><button class="mini" data-c="$I" type="button">$I</button><button class="mini" data-c="$$" type="button">$$ lesen</button></div></div>
+            <div class="xc"><span class="lbl">GRBL-Sicherung</span>
+              <div class="sdrow"><button class="btn" id="xBk" type="button">Einstellungen sichern (Datei)</button><button class="btn" id="xRs" type="button">Aus Datei laden…</button><input type="file" id="xRsIn" accept=".txt,.json,.grbl,.nc" hidden></div>
+              <div class="mono">Sichert alle $-Werte (Schritte/mm $100–$102, max. Verfahrweg $130–$132, Geschwindigkeit, Beschleunigung …). Nach dem Laden werden die Unterschiede angezeigt und erst auf Knopfdruck eingespielt.</div>
+              <div id="xRsInfo" class="mono"></div></div>
             <div class="xc"><span class="lbl">GRBL-Einstellungen</span><div id="xSets" class="mono">Verbinden, dann werden die Werte geladen.</div></div>
             <div class="mono">USB-Chips in der Auswahl: WCH CH340/CH341/CH9102, FTDI, Silicon Labs CP210x, Arduino, PL2303, STM32, RP2040, Teensy. Sonst „alle Ports“ anhaken.</div>
           </div>
@@ -2942,7 +2946,6 @@ function openCal() {
   cal.ref = [100, 50, 20].find(r => S.ppm * r <= max) || 20;
   cal.px = S.ppm * cal.ref; syncCal();
 }
-$('#btnCal').onclick = openCal;
 $('#btnCal2').onclick = openCal;
 $('#segRef').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -3117,6 +3120,8 @@ if (!load()) {
   S.nextId = 3;
 }
 window.cncGetCode = () => { relRun = null; return genGcode().code; };
+window.cncGetArea = () => ({ w: S.aw, h: S.ah });
+window.cncGetTools = () => S.tools;
 hist = [snapshot()]; hi = 0;
 buildTools(); resize(); updateUI();
 new ResizeObserver(resize).observe(stage);
@@ -3132,7 +3137,7 @@ try {
 /* ---------- Sprache / Language (DE/EN) ---------- */
 (() => {
 const D = new Map(), R = [];
-`Version 4.0|Version 4.0
+`Version 4.1|Version 4.0
 alle Ports|all ports
 getrennt|disconnected
 Brett|Board
@@ -3541,7 +3546,6 @@ dimensions are in millimeters (mm).
 Top bar:
   Open        Load a saved project (.cncjson / .json)
   Save        Save project as .cncjson file
-  Scale       Calibrate the display scale (see 8.)
   G-Code      Generate G-code (see 6.)
   Machine     Connect to the GRBL machine (see 7.)
   Options     Settings (see 2.)
@@ -3754,7 +3758,7 @@ The "Machine" dialog has four pages: Control, Job, Surface, Machine.
 8. CALIBRATING THE SCALE
 ------------------------
 So that "1:1" matches real millimeters on your screen:
-  1. "Scale" (or Options → Calibrate scale).
+  1. Options → Calibrate scale.
   2. Choose a reference length: 20, 50 or 100 mm.
   3. Measure with a ruler and lengthen/shorten the bar with − / +
      until it matches the chosen length.
@@ -3812,7 +3816,7 @@ function walk(root) {
 }
 const btn = document.createElement('button');
 btn.className = 'btn'; btn.type = 'button'; btn.id = 'btnLang'; btn.title = 'Sprache / Language';
-const bar = document.querySelector('.top-actions'); if (bar) bar.appendChild(btn);
+const bar = document.getElementById('langSlot'); if (bar) bar.appendChild(btn);
 function apply() {
   document.documentElement.lang = lang; btn.textContent = lang === 'en' ? 'DE' : 'EN'; walk(document.body);
 }
@@ -3860,6 +3864,12 @@ const COL = ['#D24A05', '#2E7D9E', '#2E9E5B', '#B8860B', '#7A5AC8', '#C2386B', '
 const S = { open: false, port: null, rd: null, wr: null, poll: 0, state: 'getrennt', mpos: [0, 0, 0], wco: [0, 0, 0], wpos: [0, 0, 0], fs: [0, 0], set: {}, q: [], used: 0, job: null,
   parts: [], sel: -1, board: { w: 600, h: 400 }, target: null, trail: [], page: 'jog', mode: 1, jogging: false, hold: false, hint: {} };
 try { const b = JSON.parse(localStorage.getItem('cncBoard')); if (b && b.w > 0 && b.h > 0) S.board = b; S.hold = localStorage.getItem('cncHold') === '1'; } catch (e) {}
+let bsync = true; try { bsync = localStorage.getItem('cncBoardSync') !== '0'; } catch (e) {}
+function syncBoard() {
+  $('#xBsync').checked = bsync; if (bsync && window.cncGetArea) { const a = window.cncGetArea(); if (a.w > 0 && a.h > 0) S.board = { w: a.w, h: a.h }; }
+  $('#xBw').value = S.board.w; $('#xBh').value = S.board.h; $('#xSw').value = S.board.w; $('#xSh').value = S.board.h; $('#xSx').value = 0; $('#xSy').value = 0;
+}
+$('#xBsync').onchange = e => { bsync = e.target.checked; try { localStorage.setItem('cncBoardSync', bsync ? '1' : '0'); } catch (e2) {} syncBoard(); jinfo(); surfInfo(); draw(); };
 $('#xBw').value = S.board.w; $('#xBh').value = S.board.h; $('#xSw').value = S.board.w; $('#xSh').value = S.board.h; $('#xHold').checked = S.hold;
 
 /* ---- Meldungen ---- */
@@ -3952,6 +3962,28 @@ function setHold(on) {
   if (S.open) { cmd(on ? '$1=255' : '$1=25'); S.set[1] = on ? '255' : '25'; renderSet(); } ui();
 }
 $('#xHold').onchange = e => setHold(e.target.checked); $('#xH1').onclick = () => setHold(true); $('#xH0').onclick = () => setHold(false);
+/* ---- GRBL-Sicherung ---- */
+let RS = null;
+function backupText() { const k = Object.keys(S.set).map(Number).sort((a, b) => a - b); return `; GRBL-Sicherung ${new Date().toISOString()}\n` + k.map(n => `$${n}=${S.set[n]}`).join('\n') + '\n'; }
+function parseBackup(t) {
+  const o = {}; t = t.trim();
+  if (t[0] === '{') { try { const j = JSON.parse(t), q = j.settings || j; for (const k in q) if (/^\d+$/.test(k.replace('$', '')) && !isNaN(+q[k])) o[k.replace('$', '')] = String(q[k]); } catch (e) {} return o; }
+  t.split(/\r?\n/).forEach(l => { const m = l.replace(/[;(].*$/, '').trim().match(/^\$(\d+)\s*=\s*(-?[\d.]+)/); if (m) o[m[1]] = m[2]; }); return o;
+}
+function renderRs() {
+  const E = $('#xRsInfo'); if (!RS) { E.innerHTML = ''; return; }
+  const k = Object.keys(RS).map(Number).sort((a, b) => a - b), d = k.filter(n => S.set[n] === undefined || +S.set[n] !== +RS[n]);
+  E.innerHTML = `<div>${k.length} Werte in der Datei, ${d.length} weichen von der Maschine ab.</div>` + d.map(n => `<div class="xset"><span>$${n} ${SN[n] || ''}</span><span>Maschine ${S.set[n] ?? '–'} → Datei <b>${esc(RS[n])}</b></span></div>`).join('') + (d.length ? `<div class="sdrow"><button class="btn primary" id="xRsGo" type="button">${d.length} Werte einspielen</button><button class="btn" id="xRsNo" type="button">Verwerfen</button></div>` : '');
+  const go = $('#xRsGo'), no = $('#xRsNo'); if (no) no.onclick = () => { RS = null; renderRs(); };
+  if (go) go.onclick = async () => {
+    if (!ready()) return; if (!confirm(`${d.length} GRBL-Einstellungen auf die Maschine schreiben?\nFalsche Werte ($100–$132) können die Maschine unbrauchbar machen.`)) return;
+    for (const n of d) { cmd(`$${n}=${RS[n]}`); S.set[n] = RS[n]; await sleep(60); }
+    note(`${d.length} Einstellungen eingespielt.`); RS = null; renderRs(); renderSet(); setTimeout(() => S.open && cmd('$$', 1), 400);
+  };
+}
+$('#xBk').onclick = () => { if (!Object.keys(S.set).length) return note('Erst verbinden, damit die Werte geladen werden ($$).', 1); save('grbl-sicherung.txt', backupText()); note('Sicherung gespeichert.'); };
+$('#xRs').onclick = () => $('#xRsIn').click();
+$('#xRsIn').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const o = parseBackup(await f.text()); if (!Object.keys(o).length) return note('Keine $-Werte in der Datei gefunden.', 1); RS = o; renderRs(); };
 function renderSet() {
   const k = Object.keys(S.set).map(Number).sort((a, b) => a - b);
   if (k.length) { $('#xSets').innerHTML = k.map(n => `<div class="xset"><span>$${n} ${SN[n] || ''}</span><input type="number" data-n="${n}" value="${esc(S.set[n])}" step="any"><button class="mini" data-n="${n}" type="button">OK</button></div>`).join('');
@@ -4187,6 +4219,16 @@ function toolStop(it) {
 }
 
 /* ---- Planfräsen: Zickzack oder Schnecke, ohne Z-Hub ---- */
+function fillTl() {
+  const sel = $('#xStl'), L = (window.cncGetTools && window.cncGetTools()) || []; let cur = sel.value; try { cur = cur || localStorage.getItem('cncSurfTool') || ''; } catch (e) {}
+  sel.innerHTML = '<option value="">– manuell –</option>' + L.map(t => `<option value="${t.id}">${esc(t.name)} · Ø${F(t.d)} mm</option>`).join('');
+  sel.value = L.some(t => String(t.id) === String(cur)) ? cur : (cur === '' && sel.dataset.set ? '' : (L[0] ? String(L[0].id) : '')); sel.dataset.set = 1; applyTl();
+}
+function applyTl() {
+  const L = (window.cncGetTools && window.cncGetTools()) || [], t = L.find(q => String(q.id) === $('#xStl').value); try { localStorage.setItem('cncSurfTool', $('#xStl').value); } catch (e) {}
+  if (!t) return; $('#xSd').value = t.d; if (t.feed) $('#xSf').value = t.feed; if (t.rpm) $('#xSS').value = t.rpm; if (t.step) $('#xSdz').value = t.step; surfInfo(); draw();
+}
+$('#xStl').onchange = applyTl;
 const sp = () => { const g = id => +$('#' + id).value; return { x: g('xSx'), y: g('xSy'), w: g('xSw'), h: g('xSh'), d: g('xSd') || 1, pct: g('xSpc') || 50, z: Math.abs(g('xSz')), dz: Math.abs(g('xSdz')) || .5, f: g('xSf') || 800, safe: g('xSsf'), R: Math.abs(g('xSR')), over: $('#xSov').checked, spin: $('#xSsp').checked, S: g('xSS'), mode: S.mode }; };
 function surfSegs(p) {
   const s = Math.max(.1, p.d * p.pct / 100), m = p.over ? 0 : p.d / 2, xa = p.x + m, xb = p.x + p.w - m, ya = p.y + m, yb = p.y + p.h - m; if (xb <= xa || yb <= ya) return null;
@@ -4231,10 +4273,10 @@ $('#xSexp').onclick = () => { const g = surfG(sp()); g ? save('planfraesen.nc', 
 $('#xSframe').onclick = () => { const p = sp(); frame([p.x, p.y, p.x + p.w, p.y + p.h]); };
 
 /* ---- Brett, Seiten ---- */
-['xBw', 'xBh'].forEach(id => $('#' + id).onchange = () => { S.board = { w: +$('#xBw').value || 600, h: +$('#xBh').value || 400 }; $('#xSw').value = S.board.w; $('#xSh').value = S.board.h; try { localStorage.setItem('cncBoard', JSON.stringify(S.board)); } catch (e) {} jinfo(); surfInfo(); draw(); });
+['xBw', 'xBh'].forEach(id => $('#' + id).onchange = () => { bsync = false; $('#xBsync').checked = false; try { localStorage.setItem('cncBoardSync', '0'); } catch (e) {} S.board = { w: +$('#xBw').value || 600, h: +$('#xBh').value || 400 }; $('#xSw').value = S.board.w; $('#xSh').value = S.board.h; try { localStorage.setItem('cncBoard', JSON.stringify(S.board)); } catch (e) {} jinfo(); surfInfo(); draw(); });
 function tab(p) {
   S.page = p; $$('#xTabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === p)); $$('.xpage').forEach(e => e.classList.toggle('on', e.id === 'xp-' + p));
-  if (p === 'surf') surfInfo(); if (p === 'mach') renderSet(); draw();
+  if (p === 'surf') surfInfo(); if (p === 'mach') { renderSet(); renderRs(); } if (p === 'surf') fillTl(); draw();
 }
 $$('#xTabs button').forEach(b => b.onclick = () => tab(b.dataset.p));
 
@@ -4284,7 +4326,7 @@ cv.onpointermove = e => { if (!drag) return; const [x, y] = wc(e); drag.p.ox = M
 cv.onpointerup = cv.onpointercancel = () => { drag = null; renderTools(); };
 
 /* ---- Öffnen/Schließen ---- */
-const openS = () => { M.hidden = false; if (!S.parts.length) loadDrawing(true); renderParts(); ui(); };
+const openS = () => { M.hidden = false; syncBoard(); fillTl(); if (!S.parts.length) loadDrawing(true); renderParts(); ui(); };
 document.getElementById('btnSend').onclick = openS;
 document.getElementById('gcSend').onclick = () => { document.getElementById('mGc').hidden = true; loadDrawing(); openS(); tab('job'); };
 $('#xClose').onclick = () => { M.hidden = true; };
