@@ -7,28 +7,28 @@
 <style>
 /* Layout: ein Bildschirm. Kopfzeile, Zeichenblatt mit Lineal, Infozeile, Aktionen, Werkzeugleiste. */
 :root{
-  --bg:#E8ECE9; --panel:#FFFFFF; --sheet:#F8FAF7; --outside:#D9E0DB;
-  --ink:#16201C; --muted:#56635D; --border:#BEC9C2;
-  --grid:#DCE3DE; --grid-mid:#BFCBC3; --grid-major:#8FA095;
-  --accent:#D24A05; --accent-soft:#FBE4D6; --accent-ink:#FFFFFF; --danger:#BE2A2A;
+  --bg:#DDEBEE; --panel:#FFFFFF; --sheet:#F6FBFB; --outside:#C5DBE0;
+  --ink:#0E2830; --muted:#4A6872; --border:#A3C1C9;
+  --grid:#D0E4E8; --grid-mid:#A9CBD2; --grid-major:#4F8795;
+  --accent:#E8500A; --accent-soft:#FDE3D3; --accent2:#0E8FA8; --accent2-soft:#D3EEF3; --accent-ink:#FFFFFF; --danger:#BE2A2A;
   --font-display:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
   --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
   --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#101513; --panel:#1D2623; --sheet:#171E1B; --outside:#0D1210;
-    --ink:#E7EEEA; --muted:#98A69F; --border:#34413C;
-    --grid:#222C28; --grid-mid:#34443D; --grid-major:#53675E;
-    --accent:#FF8742; --accent-soft:#3A2416; --accent-ink:#1A0D03; --danger:#FF6B64;
+    --bg:#0A1519; --panel:#13262C; --sheet:#0E1D22; --outside:#071013;
+    --ink:#E4F3F6; --muted:#8CB0B9; --border:#27444D;
+    --grid:#16282D; --grid-mid:#27464E; --grid-major:#3F7482;
+    --accent:#FF8A3D; --accent-soft:#3A2416; --accent2:#35C6DE; --accent2-soft:#123A44; --accent-ink:#1A0D03; --danger:#FF6B64;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#101513; --panel:#1D2623; --sheet:#171E1B; --outside:#0D1210;
-  --ink:#E7EEEA; --muted:#98A69F; --border:#34413C;
-  --grid:#222C28; --grid-mid:#34443D; --grid-major:#53675E;
-  --accent:#FF8742; --accent-soft:#3A2416; --accent-ink:#1A0D03; --danger:#FF6B64;
+  --bg:#0A1519; --panel:#13262C; --sheet:#0E1D22; --outside:#071013;
+  --ink:#E4F3F6; --muted:#8CB0B9; --border:#27444D;
+  --grid:#16282D; --grid-mid:#27464E; --grid-major:#3F7482;
+  --accent:#FF8A3D; --accent-soft:#3A2416; --accent2:#35C6DE; --accent2-soft:#123A44; --accent-ink:#1A0D03; --danger:#FF6B64;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -118,36 +118,74 @@ input[type=number]{width:100%;min-height:40px;padding:0 10px;border:1px solid va
 .calctl .btn{min-width:44px;padding:0}
 .mono{font:400 13px var(--font-mono);color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.tool,.btn,.mini{transition:background-color .12s,border-color .12s}}
-/* ---- GRBL-Sender ---- */
-.sheetp.wide{width:min(100%,960px)}
-.snd{display:grid;gap:14px;grid-template-columns:1fr}
-@media(min-width:780px){.snd{grid-template-columns:1.15fr 1fr}}
-.snd .col{display:flex;flex-direction:column;gap:12px;min-width:0}
-.sdbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+/* ---- Maschine: Steuern · Auftrag · Fläche · Maschine ---- */
+#mSend .sheetp{width:min(100%,1260px);height:min(100%,900px);padding:12px;gap:8px;position:relative;overflow:hidden}
+#mSend .snd{flex:1;min-height:0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}
+#mSend .col{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+@media(min-width:900px){#mSend .snd{grid-template-columns:minmax(0,1.5fr) minmax(360px,1fr);grid-auto-rows:minmax(0,1fr)}}
+@media(max-width:899px){#mSend .sheetp{overflow:auto}#xView{min-height:300px;flex:none}}
+.sdbar,.sdrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .sdstate{padding:3px 12px;border-radius:99px;background:var(--accent-soft);font:700 13px var(--font-mono)}
-.sdstate.alarm{background:var(--danger);color:#fff}
-.sdstate.off{background:var(--bg);color:var(--muted);border:1px solid var(--border)}
-.dro{display:grid;grid-template-columns:auto 1fr 1fr;gap:2px 14px;align-items:baseline;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
-.dro .h{font:600 11px var(--font-mono);color:var(--muted);text-transform:uppercase}
-.dro .ax{font:700 18px var(--font-mono);color:var(--accent)}
-.dro .v{font:600 22px var(--font-mono);text-align:right}
-.dro .v.m{font-size:15px;color:var(--muted)}
-#sdCv{width:100%;height:240px;background:var(--sheet);border:1px solid var(--border);border-radius:8px;display:block}
-.jogpad{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,48px);gap:6px}
+.sdstate.alarm{background:var(--danger);color:#fff}.sdstate.off{background:var(--bg);color:var(--muted);border:1px solid var(--border)}
+#xView{position:relative;flex:1;min-height:240px;border:1px solid var(--border);border-radius:10px;background:var(--outside);overflow:hidden}
+#xCv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.xtools{position:absolute;left:8px;top:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
+.xtools>*{background:var(--panel);border-radius:8px}
+.xtools input[type=number]{width:64px;min-height:30px;font-size:13px;padding:0 6px}
+.xtools .check{padding:0 8px;min-height:30px;border:1px solid var(--border)}
+#xProg{width:100%;height:10px;accent-color:var(--accent)}
+#mSend .sdbar{position:sticky;top:0;z-index:3;background:var(--panel)}
+@media(max-height:760px){#mSend .sheetp{overflow:auto}#mSend .snd{overflow:visible;grid-auto-rows:auto}#mSend .col{min-height:auto}#xView{flex:none;min-height:230px}.xpages{overflow:visible}#mSend .jogpad{grid-template-rows:repeat(3,44px)}}
+#xTabs button{font-size:13px}
+.xpages{flex:1;min-height:0;overflow:auto}
+@media(max-width:899px){.xpages{overflow:visible}}
+.xpage{display:none;flex-direction:column;gap:8px}.xpage.on{display:flex}
+#mSend .xc{border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+#mSend .dro{display:grid;grid-template-columns:auto 1fr 1fr;gap:2px 14px;align-items:baseline;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--panel)}
+.dro .h{font:600 11px var(--font-mono);color:var(--muted);text-transform:uppercase}.dro .ax{font:700 18px var(--font-mono);color:var(--accent)}
+.dro .v{font:600 22px var(--font-mono);text-align:right}.dro .v.m{font-size:15px;color:var(--muted)}
+.jogpad{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,52px);gap:6px}
 .jogpad .btn{min-height:0;height:100%;padding:0;font-size:18px}
-.sdrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.sdrow input[type=number]{width:90px}
-.sdrow .mini{min-height:36px}
-#sdLog{height:130px;overflow:auto;font:12px/1.35 var(--font-mono);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px;white-space:pre-wrap;word-break:break-all}
-#sdLog .err{color:var(--danger)} #sdLog .tx{color:var(--muted)}
-#sdProg{width:100%;height:10px;accent-color:var(--accent)}
+#mSend .sdrow input[type=number],#mSend .sdrow input[type=text]{width:84px;min-height:36px;font-size:14px}
+#mSend .sdrow .mini{min-height:36px}
+#xLog{height:150px;overflow:auto;font:12px/1.35 var(--font-mono);background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:6px;white-space:pre-wrap;word-break:break-all}
+#xLog .err{color:var(--danger)}#xLog .tx{color:var(--muted)}
+.xpart{display:flex;align-items:center;gap:6px;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--panel);cursor:pointer}
+.xpart.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.xpart i{width:8px;align-self:stretch;border-radius:4px}.xpart .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.xpart .n small{display:block;font:400 11px var(--font-mono);color:var(--muted)}
+.xpart input{width:62px!important;min-height:32px!important;font-size:13px!important;padding:0 6px!important}
+.xpart .mini{min-height:32px;padding:0 9px}
+.xset{display:flex;align-items:center;gap:6px;font-size:12px}.xset span{flex:1}.xset input{width:84px!important;min-height:30px!important;font-size:13px!important}
+.xov{position:absolute;inset:0;z-index:5;background:rgba(10,16,13,.62);display:flex;align-items:center;justify-content:center;padding:16px}
+.xbox{width:min(100%,460px);background:var(--panel);border:2px solid var(--accent);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.xbox h2{margin:0;font:700 18px var(--font-display);color:var(--accent)}
+
+/* v4.0 Farb-Aufwertung */
+body{background:radial-gradient(1200px 500px at 10% -10%,var(--accent2-soft),transparent 60%),var(--bg)}
+.top{padding:8px 12px;border-radius:12px;color:#fff;background:linear-gradient(135deg,#0B6B80 0%,#0E8FA8 55%,#E8500A 130%);box-shadow:0 2px 10px rgba(14,143,168,.35)}
+.top h1,.top .ver{color:#fff}.top .ver{opacity:.85}
+.top .btn{background:rgba(255,255,255,.95);color:#0E2830;border-color:transparent}
+.top .btn:hover{background:#fff}
+.btn{transition:border-color .15s,box-shadow .15s,transform .05s}
+.btn:hover{border-color:var(--accent2);box-shadow:0 0 0 2px var(--accent2-soft)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(135deg,#FF8A3D,var(--accent));border-color:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(232,80,10,.35)}
+.btn.primary:hover{box-shadow:0 3px 12px rgba(232,80,10,.5);border-color:var(--accent)}
+.btn[aria-pressed=true]{background:var(--accent2-soft);border-color:var(--accent2);color:var(--ink)}
+.xpart{border-left:4px solid var(--accent2)}
+.xpart input[type=number]{width:58px;min-width:0;padding-inline:4px}
+.xpart.sel{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2);background:var(--accent2-soft)}
+.sheetp,.snd .xc{box-shadow:0 4px 18px rgba(8,40,50,.12)}
+input[type=checkbox],input[type=range]{accent-color:var(--accent2)}
+:focus-visible{outline-color:var(--accent2)}
 </style>
 
 <div id="app">
   <header class="top">
     <div class="brand">
       <h1>CNC-Zeichen-App</h1>
-      <span class="ver">Version 3.9</span>
+      <span class="ver">Version 4.0</span>
     </div>
     <div class="top-actions">
 		<button class="btn" id="btnOpen" type="button">Öffnen</button>
@@ -388,7 +426,8 @@ Werkzeugliste (Optionen → Werkzeugliste):
   - „Spindel mit M3/M5 steuern“ ein/aus (ausschalten, wenn die Spindel
     von Hand läuft).
   - Kopieren     Code in die Zwischenablage
-  - Datei laden  G-Code als Datei speichern (Download)
+  - Speichern (.nc)  G-Code als .nc-Datei speichern. Der Dateiname wird
+                 abgefragt.
   - An Maschine  Code direkt an die Maschine übergeben (siehe 7.)
 
 
@@ -422,6 +461,26 @@ SICHERHEIT: Vor dem Start Werkstück fest spannen, Nullpunkt prüfen, Not-Aus
 in Reichweite halten und die Maschine nie unbeaufsichtigt laufen lassen.
 Den G-Code vorher in der Vorschau kontrollieren.
 
+
+7a. MEHRERE TEILE, WERKZEUGE, PLANFRÄSEN
+Der Dialog „Maschine“ hat vier Seiten: Steuern, Auftrag, Fläche, Maschine.
+  - Auftrag: „Aus Zeichnung“ und beliebig viele G-Code-Dateien laden. Die Teile
+    in der Ansicht ziehen oder X/Y eintippen (linke untere Ecke). Beim Senden
+    werden die Koordinaten verschoben. „Anordnen“ legt sie nebeneinander; mit dem Haken „Beim
+    Anordnen drehen“ werden sie dabei um 90° gedreht, wenn so mehr Teile auf
+    die Platte passen (Maserung beachten!). Mit ↺ / ↻ lässt sich jedes Teil einzeln
+    in 15°-Schritten drehen. Auftrag als .nc speichern: der Dateiname wird abgefragt.
+  - Werkzeuge: werden aus M0 (Werkzeugwechsel: ...), M6/T... und Kommentaren
+    gelesen. Die Liste zeigt die Reihenfolge zum Einsetzen. Bei einem Wechsel hält
+    der Auftrag an (Dialog mit Z-Tasten und Z=0). Mit $1=255 bleiben die Motoren
+    dabei bestromt. Optional: Wechselposition in Maschinenkoordinaten.
+  - Sortieren: Teile mit gleichem Werkzeug werden zusammengefasst, danach
+    kürzester Weg.
+  - Fläche: Opferplatte planfräsen, Zickzack oder Schnecke (runde Ecken), das
+    Werkzeug taucht einmal ein und hebt nicht mehr ab.
+  - Schritt „∞ halten“: verfährt, solange die Taste gedrückt ist.
+  - USB-Chips in der Auswahl: CH340/CH9102, FTDI, CP210x, Arduino, PL2303, STM32,
+    RP2040. Taucht dein Board nicht auf: „alle Ports“ anhaken.
 
 8. MASSSTAB KALIBRIEREN
 -----------------------
@@ -638,11 +697,12 @@ Dann „G-Code erzeugen“.
     <h2 id="tGc">G-Code für GRBL</h2>
     <div class="warnbox" id="gcWarn" role="alert"></div>
     <label class="row check"><input id="cbSpin" type="checkbox"><span>Spindel mit M3/M5 steuern</span></label>
+    <label class="row check"><input id="cbClimb" type="checkbox"><span>Gleichlauf (statt Gegenlauf)</span></label>
     <textarea id="gcOut" readonly aria-label="G-Code"></textarea>
     <div class="mono" id="gcInfo"></div>
     <div class="row inline">
       <button class="btn" id="gcCopy" type="button">Kopieren</button>
-      <button class="btn primary" id="gcSave" type="button">Datei laden</button>
+      <button class="btn primary" id="gcSave" type="button">Speichern (.nc)</button>
       <button class="btn" id="gcSend" type="button">An Maschine</button>
       <button class="btn" id="gcClose" type="button">Schließen</button>
     </div>
@@ -651,63 +711,108 @@ Dann „G-Code erzeugen“.
 
 <div class="modal" id="mSend" hidden>
   <div class="sheetp wide" role="dialog" aria-modal="true" aria-labelledby="tSend">
-    <div class="sdbar"><h2 id="tSend" style="flex:1">Maschine (GRBL)</h2>
-      <select class="sel" id="sdBaud" style="width:auto" aria-label="Baudrate"><option>115200</option><option>250000</option><option>57600</option><option>9600</option></select>
-      <button class="btn primary" id="sdConn" type="button">Verbinden</button>
-      <span class="sdstate off" id="sdState">getrennt</span>
-      <button class="btn" id="sdClose" type="button">Schließen</button>
+    <div class="sdbar"><h2 id="tSend" style="flex:1;min-width:130px">Maschine (GRBL)</h2>
+      <select class="sel" id="xBaud" style="width:auto" aria-label="Baudrate"><option>115200</option><option>250000</option><option>57600</option><option>9600</option></select>
+      <label class="row check" style="min-height:34px" title="Zeigt alle seriellen Geräte, nicht nur CH340/CH9102, FTDI, CP210x, Arduino, PL2303, STM32, RP2040"><input id="xAll" type="checkbox"><span>alle Ports</span></label>
+      <button class="btn primary" id="xConn" type="button">Verbinden</button>
+      <span class="sdstate off" id="xState">getrennt</span>
+      <button class="btn" id="xPause" type="button">Pause</button><button class="btn danger" id="xStop" type="button">Stopp</button><button class="btn danger" id="xReset" type="button">Reset</button>
+      <button class="btn" id="xClose" type="button">Schließen</button>
     </div>
+    <div class="mono" id="xMsg" style="min-height:18px"></div>
     <div class="snd">
       <div class="col">
-        <div class="dro">
-          <span class="h"></span><span class="h" style="text-align:right">Werkstück</span><span class="h" style="text-align:right">Maschine</span>
-          <span class="ax">X</span><span class="v" id="dwX">–</span><span class="v m" id="dmX">–</span>
-          <span class="ax">Y</span><span class="v" id="dwY">–</span><span class="v m" id="dmY">–</span>
-          <span class="ax">Z</span><span class="v" id="dwZ">–</span><span class="v m" id="dmZ">–</span>
+        <div id="xView"><canvas id="xCv"></canvas>
+          <div class="xtools"><span style="padding:0 8px;line-height:30px">Brett</span><input type="number" id="xBw" value="600" min="10" aria-label="Brett Breite mm"><input type="number" id="xBh" value="400" min="10" aria-label="Brett Höhe mm">
+            <label class="check"><input id="xRap" type="checkbox"><span>Eilgänge zeigen</span></label><button class="mini" id="xClr" type="button">Spur leeren</button></div>
         </div>
-        <div class="mono" id="sdFS">Vorschub 0 · Spindel 0</div>
-        <canvas id="sdCv"></canvas>
-        <progress id="sdProg" value="0" max="1"></progress>
-        <div class="mono" id="sdInfo">Kein G-Code geladen.</div>
-        <div class="sdrow">
-          <button class="btn" id="sdLoad" type="button">Aus Zeichnung</button>
-          <button class="btn" id="sdFile" type="button">Datei…</button>
-          <input type="file" id="sdFileIn" accept=".nc,.gcode,.gc,.txt,.ngc,.tap" hidden>
-        </div>
-        <div class="sdrow">
-          <button class="btn" id="sdFrame" type="button" title="Fährt die Außenmaße des Programms einmal ab (ohne Spindel, bei sicherer Höhe) mit dem Jog-Vorschub">Rahmen abfahren</button>
-          <span class="mono" id="sdBox">Maße: –</span>
-        </div>
-        <div class="sdrow">
-          <button class="btn primary" id="sdStart" type="button">Start</button>
-          <button class="btn" id="sdPause" type="button">Pause</button>
-          <button class="btn danger" id="sdStop" type="button">Stopp</button>
-        </div>
+        <progress id="xProg" value="0" max="1"></progress>
+        <div class="sdrow"><span class="mono" id="xInfo" style="flex:1">Kein Auftrag.</span></div>
       </div>
       <div class="col">
-        <div class="jogpad">
-          <button class="btn" data-j="Y+" style="grid-column:2;grid-row:1" aria-label="Y plus">Y+</button>
-          <button class="btn" data-j="X-" style="grid-column:1;grid-row:2" aria-label="X minus">X−</button>
-          <button class="btn" id="sdJogStop" style="grid-column:2;grid-row:2;font-size:12px" type="button">Stopp</button>
-          <button class="btn" data-j="X+" style="grid-column:3;grid-row:2" aria-label="X plus">X+</button>
-          <button class="btn" data-j="Y-" style="grid-column:2;grid-row:3" aria-label="Y minus">Y−</button>
-          <button class="btn" data-j="Z+" style="grid-column:4;grid-row:1" aria-label="Z plus">Z+</button>
-          <button class="btn" data-j="Z-" style="grid-column:4;grid-row:3" aria-label="Z minus">Z−</button>
+        <div class="seg" id="xTabs"><button type="button" data-p="jog" aria-pressed="true">Steuern</button><button type="button" data-p="job" aria-pressed="false">Auftrag</button><button type="button" data-p="surf" aria-pressed="false">Fläche</button><button type="button" data-p="mach" aria-pressed="false">Maschine</button></div>
+        <div class="xpages">
+          <div class="xpage on" id="xp-jog">
+            <div class="dro">
+              <span class="h"></span><span class="h" style="text-align:right">Werkstück</span><span class="h" style="text-align:right">Maschine</span>
+              <span class="ax">X</span><span class="v" id="dwX">–</span><span class="v m" id="dmX">–</span>
+              <span class="ax">Y</span><span class="v" id="dwY">–</span><span class="v m" id="dmY">–</span>
+              <span class="ax">Z</span><span class="v" id="dwZ">–</span><span class="v m" id="dmZ">–</span>
+            </div>
+            <div class="mono" id="xFS">Vorschub 0 · Spindel 0</div>
+            <div class="xc">
+              <div class="jogpad">
+                <button class="btn" data-j="Y+" style="grid-column:2;grid-row:1" aria-label="Y plus">Y+</button>
+                <button class="btn" data-j="X-" style="grid-column:1;grid-row:2" aria-label="X minus">X−</button>
+                <button class="btn" id="xJogStop" style="grid-column:2;grid-row:2;font-size:12px" type="button">Stopp</button>
+                <button class="btn" data-j="X+" style="grid-column:3;grid-row:2" aria-label="X plus">X+</button>
+                <button class="btn" data-j="Y-" style="grid-column:2;grid-row:3" aria-label="Y minus">Y−</button>
+                <button class="btn" data-j="Z+" style="grid-column:4;grid-row:1" aria-label="Z plus">Z+</button>
+                <button class="btn" data-j="Z-" style="grid-column:4;grid-row:3" aria-label="Z minus">Z−</button>
+              </div>
+              <div class="sdrow"><span class="lbl">Schritt mm</span><button class="mini" data-s="0.1" type="button">0,1</button><button class="mini" data-s="1" type="button">1</button><button class="mini" data-s="10" type="button">10</button><button class="mini" data-s="50" type="button">50</button><button class="mini" data-s="inf" type="button" title="Verfahren, solange die Taste gehalten wird">∞ halten</button><input type="number" id="xStep" value="1" min="0.01" step="0.1" aria-label="Schritt mm"></div>
+              <div class="sdrow"><span class="lbl">Vorschub</span><input type="number" id="xFeed" value="800" min="1" step="50" aria-label="Jog-Vorschub mm/min"><span class="mono">mm/min · Pfeiltasten, Bild↑/↓ = Z</span></div>
+              <div class="sdrow"><span class="lbl">Ziel</span><b class="mono" id="xTg">–</b><button class="mini" id="xGoT" type="button">Zum Ziel fahren</button><span class="mono">(in die Ansicht tippen)</span></div>
+            </div>
+            <div class="xc">
+              <div class="sdrow"><span class="lbl">Nullpunkt</span><button class="mini" data-z="X0" type="button">X=0</button><button class="mini" data-z="Y0" type="button">Y=0</button><button class="mini" data-z="Z0" type="button">Z=0</button><button class="mini" data-z="X0 Y0" type="button">XY=0</button><button class="mini" data-z="X0 Y0 Z0" type="button">Alle=0</button></div>
+              <div class="sdrow"><span class="lbl">Fahre</span><button class="mini" id="xGoXY" type="button">zu X0 Y0</button><button class="mini" id="xGoZ" type="button">zu Z0</button><button class="mini" id="xZup" type="button">Z +5</button></div>
+              <div class="sdrow"><span class="lbl">Spindel</span><input type="number" id="xS" value="10000" min="0" step="1000" aria-label="Drehzahl"><button class="mini" id="xM3" type="button">An</button><button class="mini" id="xM5" type="button">Aus</button></div>
+              <div class="sdrow"><label class="row check"><input id="xHold" type="checkbox"><span>Motoren bestromt halten ($1=255)</span></label></div>
+              <div class="sdrow"><button class="mini" data-c="$H" type="button">Referenzfahrt $H</button><button class="mini" data-c="$X" type="button">Entsperren $X</button></div>
+              <div class="sdrow"><span class="lbl">Vorschub</span><button class="mini" data-o="146" type="button">−10 %</button><button class="mini" data-o="144" type="button">100 %</button><button class="mini" data-o="145" type="button">+10 %</button></div>
+              <div class="sdrow"><span class="lbl">Eilgang</span><button class="mini" data-o="149" type="button">100 %</button><button class="mini" data-o="150" type="button">50 %</button><button class="mini" data-o="151" type="button">25 %</button></div>
+            </div>
+          </div>
+          <div class="xpage" id="xp-job">
+            <div class="xc">
+              <div class="sdrow"><button class="btn primary" id="xDraw" type="button">Aus Zeichnung</button><button class="btn" id="xFile" type="button">Datei(en)…</button><input type="file" id="xFileIn" accept=".nc,.gcode,.gc,.txt,.ngc,.tap,.cnc" multiple hidden><button class="btn" id="xArr" type="button">Anordnen</button></div>
+              <label class="row check"><input id="xArrRot" type="checkbox" checked><span>Beim Anordnen drehen (90°) – Maserung beachten</span></label>
+              <div class="mono">Teile in der Ansicht ziehen oder X/Y eintippen (linke untere Ecke).</div>
+              <div id="xParts" style="display:flex;flex-direction:column;gap:6px"></div>
+            </div>
+            <div class="xc"><span class="lbl">Werkzeuge in der Reihenfolge des Einsetzens</span><div id="xTools" class="mono"></div>
+              <div class="sdrow"><span class="lbl">Eingesetzt</span><input type="text" id="xT0" placeholder="leer = unbekannt" style="width:170px" aria-label="Aktuell eingesetztes Werkzeug"></div>
+              <label class="row check"><input id="xOpt" type="checkbox" checked><span>Nach Werkzeug sortieren, kürzester Weg</span></label>
+              <div class="sdrow"><span class="lbl">Wechselposition</span><input type="number" id="xTcx" placeholder="X" aria-label="Wechselposition X"><input type="number" id="xTcy" placeholder="Y" aria-label="Wechselposition Y"><input type="number" id="xTcz" placeholder="Z" aria-label="Wechselposition Z"></div>
+              <div class="mono">Maschinenkoordinaten (Referenzfahrt nötig), leer = stehen bleiben.</div>
+              <label class="row check"><input id="xEnd" type="checkbox" checked><span>Am Ende zur Endposition fahren</span></label>
+              <div class="sdrow"><span class="lbl">Endposition</span><input type="number" id="xEx" value="0" placeholder="X" aria-label="Endposition X"><input type="number" id="xEy" value="0" placeholder="Y" aria-label="Endposition Y"></div>
+              <div class="mono">Werkstückkoordinaten (Nullpunkt), leer = 0.</div>
+            </div>
+            <div class="xc"><div class="sdrow"><button class="btn" id="xFrame" type="button" title="Fährt die Außenmaße aller Teile einmal ab (Spindel aus, bei sicherer Höhe)">Rahmen abfahren</button><button class="btn" id="xExp" type="button">.nc speichern</button></div>
+              <div class="mono" id="xJInfo"></div><button class="btn primary" id="xGo" type="button">Auftrag starten</button></div>
+          </div>
+          <div class="xpage" id="xp-surf">
+            <div class="xc"><span class="lbl">Opferplatte planfräsen</span>
+              <div class="sdrow"><span class="lbl" style="width:110px">Start X / Y</span><input type="number" id="xSx" value="0"><input type="number" id="xSy" value="0"></div>
+              <div class="sdrow"><span class="lbl" style="width:110px">Breite × Höhe</span><input type="number" id="xSw" value="600"><input type="number" id="xSh" value="400"></div>
+              <div class="sdrow"><span class="lbl" style="width:110px">Fräser Ø mm</span><input type="number" id="xSd" value="20"><span class="lbl">Bahnabstand %</span><input type="number" id="xSpc" value="60"></div>
+              <div class="sdrow"><span class="lbl" style="width:110px">Tiefe mm</span><input type="number" id="xSz" value="0.5" step="0.1"><span class="lbl">Zustellung</span><input type="number" id="xSdz" value="0.5" step="0.1"></div>
+              <div class="sdrow"><span class="lbl" style="width:110px">Vorschub</span><input type="number" id="xSf" value="1200"><span class="lbl">Sichere Z</span><input type="number" id="xSsf" value="5"></div>
+              <div class="sdrow"><span class="lbl" style="width:110px">Eckenradius</span><input type="number" id="xSR" value="15"><span class="mono">nur Schnecke</span></div>
+              <label class="row check"><input id="xSov" type="checkbox" checked><span>Über die Kante laufen (Fräsermitte auf der Kante)</span></label>
+              <div class="sdrow"><label class="row check"><input id="xSsp" type="checkbox"><span>Spindel M3/M5</span></label><input type="number" id="xSS" value="10000" aria-label="Drehzahl"></div>
+              <span class="lbl">Fahrmuster</span>
+              <div class="seg" id="xPat"><button type="button" data-m="0" aria-pressed="false">Zickzack</button><button type="button" data-m="1" aria-pressed="true">Schnecke</button></div>
+              <div class="mono" id="xSinfo"></div>
+              <div class="mono">Z0 = Plattenoberfläche. Ein Eintauchen, danach ohne Anheben (weitere Durchgänge laufen rückwärts).</div>
+              <div class="sdrow"><button class="btn" id="xSframe" type="button">Rahmen abfahren</button><button class="btn" id="xSexp" type="button">.nc speichern</button></div>
+              <button class="btn primary" id="xSgo" type="button">Fläche fräsen</button>
+            </div>
+          </div>
+          <div class="xpage" id="xp-mach">
+            <div class="xc"><span class="lbl">Motoren halten ($1)</span><div class="sdrow"><button class="btn" id="xH1" type="button">Dauerhaft ($1=255)</button><button class="btn" id="xH0" type="button">Automatisch lösen ($1=25)</button></div><div class="mono" id="xHst"></div></div>
+            <div class="xc"><span class="lbl">Konsole</span><div id="xLog" role="log"></div>
+              <div class="sdrow"><input type="text" id="xCmd" placeholder="Befehl, Enter sendet" autocomplete="off" style="flex:1;width:auto"></div>
+              <div class="sdrow"><button class="mini" data-c="$G" type="button">$G</button><button class="mini" data-c="$#" type="button">$#</button><button class="mini" data-c="$I" type="button">$I</button><button class="mini" data-c="$$" type="button">$$ lesen</button></div></div>
+            <div class="xc"><span class="lbl">GRBL-Einstellungen</span><div id="xSets" class="mono">Verbinden, dann werden die Werte geladen.</div></div>
+            <div class="mono">USB-Chips in der Auswahl: WCH CH340/CH341/CH9102, FTDI, Silicon Labs CP210x, Arduino, PL2303, STM32, RP2040, Teensy. Sonst „alle Ports“ anhaken.</div>
+          </div>
         </div>
-        <div class="sdrow"><span class="lbl">Schritt mm</span>
-          <button class="mini" data-s="0.1" type="button">0,1</button><button class="mini" data-s="1" type="button">1</button><button class="mini" data-s="10" type="button">10</button><button class="mini" data-s="50" type="button">50</button>
-          <input type="number" id="sdStep" value="1" min="0.01" step="0.1" aria-label="Schritt mm"></div>
-        <div class="sdrow"><span class="lbl">Vorschub</span><input type="number" id="sdFeed" value="800" min="1" step="50" aria-label="Jog-Vorschub mm/min"><span class="mono">mm/min · Pfeiltasten, Bild↑/↓ = Z</span></div>
-        <div class="sdrow"><span class="lbl">Nullpunkt</span>
-          <button class="mini" data-z="X0" type="button">X=0</button><button class="mini" data-z="Y0" type="button">Y=0</button><button class="mini" data-z="Z0" type="button">Z=0</button><button class="mini" data-z="X0 Y0" type="button">XY=0</button><button class="mini" data-z="X0 Y0 Z0" type="button">Alle=0</button></div>
-        <div class="sdrow"><span class="lbl">Fahre</span><button class="mini" id="sdGoXY" type="button">zu X0 Y0</button><button class="mini" id="sdGoZ" type="button">zu Z0</button><button class="mini" id="sdZup" type="button">Z +5</button></div>
-        <div class="sdrow"><label class="row check"><input id="cbHold" type="checkbox"><span>Motoren bestromt halten ($1=255)</span></label></div>
-        <div class="sdrow"><span class="lbl">Spindel</span><input type="number" id="sdS" value="10000" min="0" step="1000" aria-label="Drehzahl"><button class="mini" id="sdM3" type="button">An</button><button class="mini" id="sdM5" type="button">Aus</button></div>
-        <div class="sdrow"><button class="mini" data-c="$H" type="button">Referenzfahrt $H</button><button class="mini" data-c="$X" type="button">Entsperren $X</button><button class="mini" id="sdReset" type="button">Reset</button><button class="mini" data-c="$$" type="button">$$</button></div>
-        <div id="sdLog" role="log"></div>
-        <div class="sdrow"><input type="text" id="sdCmd" placeholder="Befehl, Enter sendet" autocomplete="off" style="flex:1"></div>
       </div>
     </div>
+    <div class="xov" id="xTc" hidden><div class="xbox" id="xTcB"></div></div>
   </div>
 </div>
 
@@ -749,7 +854,7 @@ const MAX_DEPTH = 100; /* Taschen/Gravuren dürfen tiefer sein als das Brett (Op
 /* Zustand. Weltkoordinaten in mm, Ursprung unten links, y zeigt nach oben (wie die Maschine). */
 const S = { objs: [], nextId: 1, sel: null, tool: 'select', ppm: innerWidth < 500 ? 6.4 : 3.78,
             origin: 'corner', snap: true, perp: false, aw: 150, ah: 150, multi: false, chain: false, sels: [],
-            board: 5, safeZ: 5, spindle: true, nextTool: 2, tools: [{ id: 1, name: 'Fräser 2 mm', d: 2, feed: 300, rpm: 10000, step: 0.5 }] };
+            board: 5, safeZ: 5, spindle: true, climb: true, nextTool: 2, tools: [{ id: 1, name: 'Fräser 2 mm', d: 2, feed: 300, rpm: 10000, step: 0.5 }] };
 const V = { s: 2, ox: R + 10, oy: 300 };   /* Pixel pro mm, Bildschirmposition von (0,0) */
 let W = 0, H = 0, dpr = 1, draft = null, hover = null, marks = [], noteText = '', noteT = 0, lastArc = null;
 const SNAPPX = 16;
@@ -770,7 +875,7 @@ const rnd = v => S.snap ? Math.round(v) : v;
 
 /* ---------- Speichern ---------- */
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ objs: S.objs, nextId: S.nextId, ppm: S.ppm, origin: S.origin, snap: S.snap, aw: S.aw, ah: S.ah, board: S.board, safeZ: S.safeZ, spindle: S.spindle, tools: S.tools, nextTool: S.nextTool })); } catch (e) {}
+  try { localStorage.setItem(KEY, JSON.stringify({ objs: S.objs, nextId: S.nextId, ppm: S.ppm, origin: S.origin, snap: S.snap, aw: S.aw, ah: S.ah, board: S.board, safeZ: S.safeZ, spindle: S.spindle, climb: S.climb, tools: S.tools, nextTool: S.nextTool })); } catch (e) {}
 }
 function load() {
   try {
@@ -781,7 +886,7 @@ function load() {
     S.origin = d.origin === 'center' ? 'center' : 'corner';
     S.snap = d.snap !== false;
     if (d.aw > 0) S.aw = d.aw; if (d.ah > 0) S.ah = d.ah;
-    S.spindle = d.spindle !== false;
+    S.spindle = d.spindle !== false; S.climb = d.climb !== false;
     if (d.board > 0) S.board = d.board; if (d.safeZ > 0) S.safeZ = d.safeZ;
     if (Array.isArray(d.tools) && d.tools.length) { S.tools = d.tools; S.nextTool = d.nextTool || (d.tools.reduce((m, q) => Math.max(m, q.id), 0) + 1); }
     return true;
@@ -2254,6 +2359,70 @@ function offsetPath(p, side, d) {
   }
   return { start: seq[0].a, segs };
 }
+/* ---------- Bahnhilfen: Umkehren, an anderer Stelle beginnen, Rampe (Gleich-/Gegenlauf, Spirale) ---------- */
+const RAMP_DEG = 3; /* Eintauchwinkel der Rampe */
+const swp = s => s.t === 'L' ? 0 : Math.hypot(s.a[0] - s.b[0], s.a[1] - s.b[1]) < 1e-6 ? 2 * Math.PI : ((((s.ccw ? angOf(s.b, s.c) - angOf(s.a, s.c) : angOf(s.a, s.c) - angOf(s.b, s.c)) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI));
+const slen = s => s.t === 'L' ? Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) : s.r * swp(s);
+const spt = (s, t) => { if (s.t === 'L') return [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t]; const an = angOf(s.a, s.c) + (s.ccw ? 1 : -1) * swp(s) * t; return [s.c[0] + s.r * Math.cos(an), s.c[1] + s.r * Math.sin(an)]; };
+const fromN = N => { let prev = N[0].a; const segs = N.map(s => { const q = s.t === 'L' ? { t: 'L', x: s.b[0], y: s.b[1] } : { t: 'A', x: s.b[0], y: s.b[1], i: s.c[0] - prev[0], j: s.c[1] - prev[1], ccw: s.ccw }; prev = s.b; return q; }); return { start: N[0].a, segs }; };
+const revPath = g => { const N = normSegs(g).reverse().map(s => s.t === 'L' ? { t: 'L', a: s.b, b: s.a } : { ...s, a: s.b, b: s.a, ccw: !s.ccw }); return N.length ? { ...g, ...fromN(N) } : g; };
+const orient = (g, ccw) => (pathArea(normSegs(g)) > 0) === ccw ? g : revPath(g);
+/* Geschlossene Bahn so drehen, dass sie am nächsten Punkt zu q (plus adv mm weiter) beginnt */
+function restartAt(g, q, adv) {
+  const N = normSegs(g), Ls = N.map(slen), L = Ls.reduce((a, b) => a + b, 0); if (!N.length || !(L > 1e-6)) return g;
+  let best = 1e18, bs = 0, bt = 0;
+  N.forEach((s, i) => { const m = Math.max(2, Math.ceil(Ls[i] / 0.25)); for (let k = 0; k <= m; k++) { const p = spt(s, k / m), d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < best) { best = d; bs = i; bt = k / m; } } });
+  let pos = Ls.slice(0, bs).reduce((a, b) => a + b, 0) + Ls[bs] * bt + adv; pos = ((pos % L) + L) % L;
+  let i = 0; while (i < N.length - 1 && pos >= Ls[i]) { pos -= Ls[i]; i++; }
+  const t = Ls[i] ? pos / Ls[i] : 0, s = N[i]; let N2;
+  if (t < 1e-4) N2 = N.slice(i).concat(N.slice(0, i));
+  else if (t > 1 - 1e-4) { const k = (i + 1) % N.length; N2 = N.slice(k).concat(N.slice(0, k)); }
+  else { const p = spt(s, t); N2 = [{ ...s, a: p }, ...N.slice(i + 1), ...N.slice(0, i), { ...s, b: p }]; }
+  return { ...g, ...fromN(N2) };
+}
+/* Rampe (Helix) entlang einer geschlossenen Bahn von zA nach zB; null, wenn die Bahn dafür zu kurz ist */
+function helix(g, zA, zB) {
+  const N = []; normSegs(g).forEach(s => { if (s.t === 'A' && Math.hypot(s.a[0] - s.b[0], s.a[1] - s.b[1]) < 1e-6) { const m = spt(s, 0.5); N.push({ ...s, b: m }, { ...s, a: m }); } else N.push(s); });
+  const Ls = N.map(slen), L = Ls.reduce((a, b) => a + b, 0), loops = Math.max(1, Math.ceil((zA - zB) / Math.tan(RAMP_DEG * DEG) / L - 1e-9));
+  if (!(L > 0.5) || loops > 25) return null;
+  const res = []; let acc = 0; const tot = loops * L;
+  for (let r = 0; r < loops; r++) for (let i = 0; i < N.length; i++) { acc += Ls[i]; res.push({ s: N[i], z: zA - (zA - zB) * acc / tot }); }
+  return res;
+}
+/* Bahnen derselben Ebene (gleicher Versatz) so ordnen, dass der nächste Anfang nahe am Ende der vorigen liegt */
+function chainOrder(loops) {
+  const out = []; let at = null;
+  for (const fm of [...new Set(loops.map(q => q.f ?? 0))].sort((a, b) => a - b)) { /* erst Familie Außenkontur, dann jede Insel für sich: lange durchgehende Ketten */
+    let rest = loops.filter(q => (q.f ?? 0) === fm);
+    while (rest.length) {
+      const dm = Math.max(...rest.map(q => q.d)), grp = rest.filter(q => q.d >= dm - 1e-6); rest = rest.filter(q => !(q.d >= dm - 1e-6));
+      while (grp.length) {
+        let bi = 0, bd = 1e18; if (at) grp.forEach((q, i) => { const d = Math.hypot(q.start[0] - at[0], q.start[1] - at[1]); if (d < bd) { bd = d; bi = i; } });
+        const q = grp.splice(bi, 1)[0]; out.push(q); at = q.closed ? q.start : [q.segs[q.segs.length - 1].x, q.segs[q.segs.length - 1].y];
+      }
+    }
+  }
+  return out;
+}
+/* Teilstücke gleicher Ebene, die (fast) Ende an Anfang liegen, zu einer Bahn verbinden; schließen sie sich, wird es ein Ring */
+function mergePieces(out, ok) {
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), en = g => [g.segs[g.segs.length - 1].x, g.segs[g.segs.length - 1].y];
+  const lk = (a, b, d) => dist(a, b) < 2.5 && ok([[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]], d - 0.3, -1);
+  for (let again = true; again;) {
+    again = false;
+    for (const a of out.filter(g => !g.closed && g.segs.length)) {
+      if (lk(en(a), a.start, a.d)) { if (dist(en(a), a.start) > 1e-6) a.segs.push({ t: 'L', x: a.start[0], y: a.start[1] }); a.closed = true; again = true; continue; }
+      const b = out.find(g => g !== a && !g.closed && g.segs.length && g.d === a.d && lk(en(a), g.start, a.d));
+      if (b) { a.segs.push({ t: 'L', x: b.start[0], y: b.start[1] }, ...b.segs); a.f = a.f === b.f ? a.f : -1; out.splice(out.indexOf(b), 1); again = true; break; }
+    }
+  }
+}
+/* Tasche in Tasche: Tiefe, bis zu der schon eine flachere, umschließende Tasche ausgeräumt hat (Fräser dort komplett frei) */
+function nestedZ(p, list, depth) {
+  const pts = samplePath(p, 2); let z = 0;
+  for (const q of list) if (q.depth > z && pts.every(([x, y]) => q.chk(x, y, q.r))) z = q.depth;
+  return Math.min(z, depth);
+}
 const asc = s => String(s).replace(/[äÄ]/g, 'ae').replace(/[öÖ]/g, 'oe').replace(/[üÜ]/g, 'ue').replace(/ß/g, 'ss').replace(/[()]/g, '');
 const gn = v => { const r = Math.round(v * 1000) / 1000; return String(Object.is(r, -0) ? 0 : r); };
 const POCKET_OVER = 0.5; /* Bahnabstand Tasche = 50 % Fräserdurchmesser */
@@ -2295,14 +2464,28 @@ function samplePath(p, st) {
 }
 /* Fallback für schwierige Formen (Einbuchtungen, Teilung der Bahn): Abstandsfeld auf Raster, Höhenlinien = Fräserbahnen.
    Liefert null, wenn innen nichts mehr tiefer als der Versatz liegt (dann reichen die exakten Bahnen). */
-function gridRings(OP, IP, list, inPoly, errD) {
+/* Euklidische Distanztransformation (Felzenszwalb) auf Raster: f = 0 an Saaten, sonst 1e12; Ergebnis = quadrierter Abstand in Zellen */
+function edt2(f, nx, ny) {
+  const INF = 1e12;
+  const edt1 = (g, n, out) => {
+    const v = new Int32Array(n), z = new Float64Array(n + 1); let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF;
+    for (let q = 1; q < n; q++) {
+      let s; for (;;) { const r = v[k]; s = ((g[q] + q * q) - (g[r] + r * r)) / (2 * q - 2 * r); if (s <= z[k] && k > 0) k--; else break; }
+      k++; v[k] = q; z[k] = s; z[k + 1] = INF;
+    }
+    k = 0; for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; const r = v[k]; out[q] = (q - r) * (q - r) + g[r]; }
+  };
+  const col = new Float64Array(ny), o2 = new Float64Array(ny), row = new Float64Array(nx), o1 = new Float64Array(nx);
+  for (let i = 0; i < nx; i++) { for (let j = 0; j < ny; j++) col[j] = f[j * nx + i]; edt1(col, ny, o2); for (let j = 0; j < ny; j++) f[j * nx + i] = Math.min(o2[j], INF); }
+  for (let j = 0; j < ny; j++) { for (let i = 0; i < nx; i++) row[i] = f[j * nx + i]; edt1(row, nx, o1); for (let i = 0; i < nx; i++) f[j * nx + i] = o1[i]; }
+}
+/* Raster über die Fläche: ins = innen (gerade-ungerade-Regel über alle Konturen), D = Abstand zur nächsten Wand in mm */
+function distField(OP, IP, hf) {
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (const q of OP) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
-  const h = Math.max(0.2, Math.max(x1 - x0, y1 - y0) / 450), nx = Math.ceil((x1 - x0) / h) + 3, ny = Math.ceil((y1 - y0) / h) + 3, N = nx * ny;
+  const h = hf(Math.max(x1 - x0, y1 - y0)), nx = Math.ceil((x1 - x0) / h) + 3, ny = Math.ceil((y1 - y0) / h) + 3, N = nx * ny;
   x0 -= h * 1.5; y0 -= h * 1.5;
-  const INF = 1e12, f = new Float64Array(N), ins = new Uint8Array(N);
-  /* Innenmaske: Zeilenweise Schnittpunkte mit allen Konturen (gerade-ungerade-Regel) */
-  const polys = [OP, ...IP];
+  const INF = 1e12, f = new Float64Array(N), ins = new Uint8Array(N), polys = [OP, ...IP];
   for (let j = 0; j < ny; j++) {
     const y = y0 + (j + 0.5) * h, xs = [];
     for (const P of polys) for (let k = 0, m = P.length - 1; k < P.length; m = k++) {
@@ -2312,43 +2495,51 @@ function gridRings(OP, IP, list, inPoly, errD) {
     for (let k = 0; k + 1 < xs.length; k += 2) { const i0 = Math.max(0, Math.ceil((xs[k] - x0) / h - 0.5)), i1 = Math.min(nx - 1, Math.floor((xs[k + 1] - x0) / h - 0.5)); for (let i = i0; i <= i1; i++) ins[j * nx + i] = 1; }
   }
   for (let i = 0; i < N; i++) f[i] = ins[i] ? INF : 0;
-  /* exakte euklidische Distanztransformation (Felzenszwalb) */
-  const edt1 = (g, n, out) => {
-    const v = new Int32Array(n), z = new Float64Array(n + 1); let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF;
-    for (let q = 1; q < n; q++) {
-      let s; for (;;) { const r = v[k]; s = ((g[q] + q * q) - (g[r] + r * r)) / (2 * q - 2 * r); if (s <= z[k] && k > 0) k--; else break; }
-      if (g[q] >= INF && g[v[k]] >= INF) { /* beide unendlich: Reihenfolge egal */ }
-      k++; v[k] = q; z[k] = s; z[k + 1] = INF;
-    }
-    k = 0; for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; const r = v[k]; out[q] = (q - r) * (q - r) + g[r]; }
-  };
-  const col = new Float64Array(ny), o2 = new Float64Array(ny), row = new Float64Array(nx), o1 = new Float64Array(nx);
-  for (let i = 0; i < nx; i++) { for (let j = 0; j < ny; j++) col[j] = f[j * nx + i]; edt1(col, ny, o2); for (let j = 0; j < ny; j++) f[j * nx + i] = Math.min(o2[j], INF); }
-  for (let j = 0; j < ny; j++) { for (let i = 0; i < nx; i++) row[i] = f[j * nx + i]; edt1(row, nx, o1); for (let i = 0; i < nx; i++) f[j * nx + i] = o1[i]; }
+  edt2(f, nx, ny);
   const D = new Float32Array(N); let mx = 0;
   for (let i = 0; i < N; i++) { D[i] = ins[i] ? Math.max(0, Math.sqrt(f[i]) * h - 1.1 * h) : 0; if (D[i] > mx) mx = D[i]; }
+  return { x0, y0, h, nx, ny, ins, D, mx };
+}
+/* Prüfung auf Reststände: Gibt es Stellen, die der Fräser erreichen könnte (Mitte ≥ r von jeder Wand), die aber von keiner Bahn berührt werden? */
+function hasResidue(OP, IP, rings, r) {
+  const { x0, y0, h, nx, ny, ins, D } = distField(OP, IP, s => Math.max(s / 1500, Math.min(0.25, r / 5))), N = nx * ny, INF = 1e12;
+  const T = new Float64Array(N), P = new Float64Array(N).fill(INF);
+  for (let i = 0; i < N; i++) T[i] = ins[i] && D[i] >= r - h ? 0 : INF;
+  for (const g of rings) for (const q of samplePath(g, h)) { const i = Math.round((q[0] - x0) / h - 0.5), j = Math.round((q[1] - y0) / h - 0.5); if (i >= 0 && j >= 0 && i < nx && j < ny) P[j * nx + i] = 0; }
+  edt2(T, nx, ny); edt2(P, nx, ny);
+  const rr = (r / h) * (r / h), pp = ((r + 1.5 * h) / h) * ((r + 1.5 * h) / h); let bad = 0;
+  for (let i = 0; i < N; i++) if (ins[i] && T[i] <= rr && P[i] > pp) bad++;
+  return bad > 6;
+}
+/* Fallback für schwierige Formen (Einbuchtungen, Teilung der Bahn): Abstandsfeld auf Raster, Höhenlinien = Fräserbahnen.
+   Alle Höhenlinien sind so gerichtet, dass die freie Fläche links liegt (= Gleichlauf bei M3).
+   Liefert null, wenn innen nichts mehr tiefer als der Versatz liegt (dann reichen die exakten Bahnen). */
+function gridRings(OP, IP, list, inPoly, errD) {
+  const { x0, y0, h, nx, ny, D, mx } = distField(OP, IP, s => Math.max(0.2, s / 450));
   if (mx < errD + 0.5) return null;
   const rings = [], X = i => x0 + (i + 0.5) * h, Y = j => y0 + (j + 0.5) * h;
   for (const e of list) {
     if (mx < e.d) break;
-    const L = e.d, adj = new Map(), pt = new Map();
+    const L = e.d, nxt = new Map(), pt = new Map();
     const node = (kind, i, j, va, vb, ax, ay, bx, by) => { const key = kind + ',' + i + ',' + j; if (!pt.has(key)) { const t = (L - va) / (vb - va); pt.set(key, [ax + (bx - ax) * t, ay + (by - ay) * t]); } return key; };
-    const link = (a, b) => { (adj.get(a) || adj.set(a, []).get(a)).push(b); (adj.get(b) || adj.set(b, []).get(b)).push(a); };
+    const link = (a, b) => nxt.set(a, b);
     for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
       const a = D[j * nx + i], b = D[j * nx + i + 1], c = D[(j + 1) * nx + i + 1], d = D[(j + 1) * nx + i];
       const m = (a >= L ? 1 : 0) | (b >= L ? 2 : 0) | (c >= L ? 4 : 0) | (d >= L ? 8 : 0); if (m === 0 || m === 15) continue;
       const eB = () => node('h', i, j, a, b, X(i), Y(j), X(i + 1), Y(j)), eR = () => node('v', i + 1, j, b, c, X(i + 1), Y(j), X(i + 1), Y(j + 1)), eT = () => node('h', i, j + 1, d, c, X(i), Y(j + 1), X(i + 1), Y(j + 1)), eL = () => node('v', i, j, a, d, X(i), Y(j), X(i), Y(j + 1));
+      const cn = [[X(i), Y(j)], [X(i + 1), Y(j)], [X(i + 1), Y(j + 1)], [X(i), Y(j + 1)]];
+      const lk = (k1, k2, ci) => { const p1 = pt.get(k1), p2 = pt.get(k2), c = cn[ci], cr = (p2[0] - p1[0]) * (c[1] - p1[1]) - (p2[1] - p1[1]) * (c[0] - p1[0]); if ((cr > 0) === !!((m >> ci) & 1)) link(k1, k2); else link(k2, k1); };
       switch (m) {
-        case 1: case 14: link(eL(), eB()); break; case 2: case 13: link(eB(), eR()); break; case 3: case 12: link(eL(), eR()); break;
-        case 4: case 11: link(eR(), eT()); break; case 6: case 9: link(eB(), eT()); break; case 7: case 8: link(eL(), eT()); break;
-        case 5: link(eL(), eT()); link(eB(), eR()); break; case 10: link(eL(), eB()); link(eT(), eR()); break;
+        case 1: case 14: lk(eL(), eB(), 0); break; case 2: case 13: lk(eB(), eR(), 1); break; case 3: case 12: lk(eL(), eR(), 0); break;
+        case 4: case 11: lk(eR(), eT(), 2); break; case 6: case 9: lk(eB(), eT(), 1); break; case 7: case 8: lk(eL(), eT(), 3); break;
+        case 5: lk(eL(), eT(), 3); lk(eB(), eR(), 1); break; case 10: lk(eL(), eB(), 0); lk(eT(), eR(), 2); break;
       }
     }
     const seen = new Set();
-    for (const [k0] of adj) {
+    for (const [k0] of nxt) {
       if (seen.has(k0)) continue;
-      const loop = []; let prev = null, cur = k0;
-      while (cur && !seen.has(cur)) { seen.add(cur); loop.push(pt.get(cur)); const nb = adj.get(cur), nx2 = nb.find(q => q !== prev && !seen.has(q)); prev = cur; cur = nx2; }
+      const loop = []; let cur = k0;
+      while (cur && !seen.has(cur)) { seen.add(cur); loop.push(pt.get(cur)); cur = nxt.get(cur); }
       if (loop.length < 4) continue;
       /* ausdünnen (Douglas-Peucker, 0,015 mm) */
       const dp = (P, lo, hi, keep) => { let mdx = 0, mi = -1; const A = P[lo], B = P[hi]; for (let i = lo + 1; i < hi; i++) { const dd = dseg(P[i][0], P[i][1], A, B); if (dd > mdx) { mdx = dd; mi = i; } } if (mdx > 0.015) { keep[mi] = 1; dp(P, lo, mi, keep); dp(P, mi, hi, keep); } };
@@ -2361,22 +2552,23 @@ function gridRings(OP, IP, list, inPoly, errD) {
 }
 /* Ringbahnen für Tasche/V-Carve: von der Außenkontur nach innen und von jeder Insel nach außen.
    list: [{d: Versatz zur Wand, z: Tiefe oder null, rc: Fräserradius an der Oberfläche}] */
-function regionRings(p, isl, list) {
+function regionRings(p, isl, list, chkR) {
   const poly = q => samplePath(q, 0.5), OP = poly(p), IP = isl.map(poly), out = [];
   const dist = (P, x, y) => { let m = 1e9; for (let i = 0; i < P.length; i++) m = Math.min(m, dseg(x, y, P[i], P[(i + 1) % P.length])); return m; };
   const ok = (pts, d, skip) => pts.every(([x, y]) => inPoly(OP, x, y) && dist(OP, x, y) >= d - 0.03 && IP.every((P, j) => j === skip || (!inPoly(P, x, y) && dist(P, x, y) >= d - 0.03)));
+  const chk = (x, y, d) => ok([[x, y]], d, -1);
   let errD = null;
   const fam = (q, side, skip) => {
     for (const e of list) {
       const r = offsetPath(q, side, e.d); if (r.err) { errD = errD === null ? e.d : Math.min(errD, e.d); break; }
-      const g = { closed: true, start: r.start, segs: r.segs };
+      const g = orient({ closed: true, start: r.start, segs: r.segs }, skip < 0); /* Gleichlauf: Außenring gegen den Uhrzeigersinn, Inselringe im Uhrzeigersinn */
       const rc = e.rc ?? e.d, pts = samplePath(g, 1), v = pts.map(pt => ok([pt], rc, skip)), nv = v.filter(Boolean).length;
-      if (nv === pts.length) { out.push({ ...g, d: e.d, z: e.z }); continue; }
+      if (nv === pts.length) { out.push({ ...g, d: e.d, z: e.z, f: skip }); continue; }
       if (!nv) { if (skip >= 0) break; continue; }
       /* Ring teilweise gültig: nur die freien Stücke fräsen (Ecken zwischen Außenkontur und Insel bleiben nicht stehen) */
       let s0 = v.findIndex(x => !x); /* Start an einer ungültigen Stelle, damit kein Stück über den Ringanfang geteilt wird */
       const m = pts.length; let cur = [];
-      const flush = () => { if (cur.length > 1) out.push({ closed: false, start: cur[0], segs: cur.slice(1).map(q => ({ t: 'L', x: q[0], y: q[1] })), d: e.d, z: e.z }); cur = []; };
+      const flush = () => { if (cur.length > 1) out.push({ closed: false, start: cur[0], segs: cur.slice(1).map(q => ({ t: 'L', x: q[0], y: q[1] })), d: e.d, z: e.z, f: skip }); cur = []; };
       for (let k = 1; k <= m; k++) { const idx = (s0 + k) % m; if (v[idx]) cur.push(pts[idx]); else flush(); }
       flush();
     }
@@ -2385,8 +2577,13 @@ function regionRings(p, isl, list) {
   const missing = [];
   isl.forEach((q, j) => { const n0 = out.length; fam(q, pathArea(normSegs(q)) > 0 ? -1 : 1, j); if (out.length === n0) missing.push(j); });
   /* Scheitert irgendein Versatz (Außenkontur oder Insel), fehlen Bahnen: dann Distanzfeld über alle Wände */
-  if (errD !== null) { const G = gridRings(OP, IP, list, inPoly, errD); if (G) return { rings: G, missing: [] }; }
-  return { rings: out, missing };
+  mergePieces(out, ok); /* Teilstücke von Außen- und Inselfamilie zu durchgehenden Bahnen verbinden */
+  /* Exakte Bahnen (saubere Wand) behalten, wo sie gültig sind; ab dem Versatz, an dem sie scheitern, Distanzfeld-Bahnen (gleiche Ebenen, lückenlos) */
+  const mix = (G, dk) => out.filter(g => g.d < dk - 1e-9).concat(G.filter(g => g.d >= dk - 1e-9));
+  if (errD !== null) { const G = gridRings(OP, IP, list, inPoly, errD); if (G) return { rings: mix(G, errD), missing: [], chk }; }
+  /* Bleiben trotz exakter Bahnen Reststände: Wandbahn exakt, innen Distanzfeld-Bahnen */
+  if (chkR && out.length && hasResidue(OP, IP, out, chkR)) { const G = gridRings(OP, IP, list, inPoly, -1); if (G && G.length) return { rings: mix(G, chkR * 1.5), missing, chk }; }
+  return { rings: out, missing, chk };
 }
 function genGcode() {
   const warns = [], out = [], ox = OX(), oy = OY(), safe = S.safeZ, spin = S.spindle;
@@ -2398,6 +2595,10 @@ function genGcode() {
   /* Nur Konturen mit zugewiesenem Fräser (grün) werden gefräst. Nicht zugewiesene (z. B. Inseln einer Tasche) bleiben als Insel erhalten. */
   const allPaths = paths; paths = paths.filter(p => p.o.tool != null);
   if (!paths.length) return { warns: ['Keine Kontur mit Fräser. Zum Fräsen eine Kontur wählen und „Fräsen“ drücken.'], code: '' };
+  /* Tasche in Tasche: die umschließende, flachere Tasche (gleicher Fräser) kommt zuerst; die innere fräst dann erst ab deren Boden */
+  const pk = q => q.o.pocket && q.closed && q.o.depth > 0, polyC = new Map(), polyOf = q => polyC.get(q) || (polyC.set(q, samplePath(q, 1)), polyC.get(q));
+  const holds = (a, b) => pk(a) && pk(b) && a.o.depth < b.o.depth && samplePath(b, 2).every(([x, y]) => inPoly(polyOf(a), x, y));
+  for (let it = 0, mv = true; mv && it < 50; it++) { mv = false; for (let i = 0; i < paths.length && !mv; i++) for (let j = i + 1; j < paths.length; j++) if (ti(paths[j].o) === ti(paths[i].o) && holds(paths[j], paths[i])) { paths.splice(i, 0, paths.splice(j, 1)[0]); mv = true; break; } }
   const open = paths.filter(p => !p.closed).length;
   const openOff = paths.filter(p => !p.closed && ((p.o.side || 'out') !== 'on')).length;
   if (open) warns.push(`${open} offene Kontur${open > 1 ? 'en' : ''}: Gravuren und Linien sind in Ordnung, Teile zum Ausschneiden müssen geschlossen sein (Kontur prüfen).`);
@@ -2407,10 +2608,10 @@ function genGcode() {
   out.push(`(CNC-Zeichen-App - Brett ${gn(S.board)} mm - Z0 = Oberseite Material)`,
            `(Nullpunkt X0 Y0 = Zeichnungs-Nullpunkt: ${S.origin === 'center' ? 'Mitte' : 'Ecke unten links'})`,
            'G21 G90 G17 G94', `G0 Z${gn(safe)}`);
-  let curTool = null;
+  let curTool = null; const donePk = [];
   paths.forEach((p, idx) => {
     const o = p.o, tl = toolOf(o.tool);
-    let info = '', loops = null;
+    let info = '', loops = null, RR = null;
     const pocket = !!o.pocket, vc = !!o.vcarve;
     if (tl.kind === 'v' && !vc && !(o.depth > 0)) warns.push(`Kontur ${idx + 1}: Kegelfräser zum Ausschneiden/Taschen ungeeignet (Durchmesser gilt nur an der Oberkante).`);
     if (pocket || vc) {
@@ -2427,18 +2628,22 @@ function genGcode() {
         for (let k = 0; k < 300; k++) { const d = tl.d / 2 + k * tl.d * POCKET_OVER; list.push({ d, z: null, rc: d }); }
         ord = (x, y) => y.d - x.d;
       }
-      const R = regionRings(p, isl, list);
+      const R = regionRings(p, isl, list, vc ? 0 : tl.d / 2); RR = R;
       if (!R.rings.length) { warns.push(`Kontur ${idx + 1}: Fräser zu groß für die ${what}. Sie wird übersprungen.`); out.push(`(Kontur ${idx + 1} uebersprungen: Fraeser zu gross)`); return; }
       if (R.missing.length) warns.push(`Kontur ${idx + 1}: ${R.missing.length} Insel(n) liegen nicht in der ${what} oder zu nah am Rand und werden nicht umfahren.`);
       if ((o.islands || []).length && !isl.length) warns.push(`Kontur ${idx + 1}: Inseln nicht mehr vorhanden.`);
-      loops = R.rings.sort(ord); info = ` - ${what} mit ${loops.length} Bahnen${isl.length ? ', ' + isl.length + ' Insel(n)' : ''}`;
+      loops = R.rings.sort(ord); if (pocket && !S.climb) loops = loops.map(revPath); /* Gleichlauf ist die Grundrichtung der Ringe */
+      info = ` - ${what} mit ${loops.length} Bahnen${isl.length ? ', ' + isl.length + ' Insel(n)' : ''}${pocket ? ', ' + (S.climb ? 'Gleichlauf' : 'Gegenlauf') + ', Spirale' : ''}`;
     } else if (p.closed && (o.side || 'out') !== 'on') {
       const area = pathArea(normSegs(p)), r = offsetPath(p, (o.side === 'in' ? 1 : -1) * (area > 0 ? 1 : -1), tl.d / 2);
       if (r.err) { warns.push(`Kontur ${idx + 1}: ${r.err} Sie wird übersprungen.`); out.push(`(Kontur ${idx + 1} uebersprungen: Fraeser zu gross)`); return; }
-      p = { ...p, start: r.start, segs: r.segs }; info = ` - Bahn ${o.side === 'in' ? 'innen' : 'aussen'}, Versatz ${gn(tl.d / 2)} mm`;
+      p = orient({ ...p, start: r.start, segs: r.segs }, (o.side === 'in') === S.climb); /* Gleichlauf M3: innen gegen, außen mit dem Uhrzeigersinn */
+      info = ` - Bahn ${o.side === 'in' ? 'innen' : 'aussen'}, Versatz ${gn(tl.d / 2)} mm`;
     }
     if (!loops) loops = [p];
-    const eng = o.depth > 0, depth = eng ? Math.min(o.depth, MAX_DEPTH) : S.board + THROUGH_EXTRA, n = Math.ceil(depth / tl.step - 1e-9);
+    const eng = o.depth > 0, depth = eng ? Math.min(o.depth, MAX_DEPTH) : S.board + THROUGH_EXTRA, zs = pocket && !vc && RR ? nestedZ(p, donePk, depth) : 0, n = Math.ceil((depth - zs) / tl.step - 1e-9);
+    if (pocket && !vc && zs >= depth - 1e-9) { warns.push(`Kontur ${idx + 1}: Tasche liegt komplett in einer schon ausgeräumten, gleich tiefen oder tieferen Tasche. Sie wird übersprungen.`); out.push(`(Kontur ${idx + 1} uebersprungen: liegt in bereits gefraester Tasche)`); return; }
+    if (zs > 0) info += ` - startet erst bei Tiefe ${gn(zs)} (liegt in flacherer Tasche)`;
     let tp = null, tabZ = 0;
     if (!eng && p.closed && o.tabs > 0) {
       tabZ = -(S.board - o.tabH); tp = splitTabs(p, o.tabs, o.tabW + tl.d);
@@ -2454,19 +2659,19 @@ function genGcode() {
     out.push(`(Kontur ${idx + 1}: ${vc ? 'V-Carve' : pocket ? 'Tasche' : eng ? 'Gravur' : 'durchgehend'} ${gn(depth)} mm${vc ? '' : ' in ' + n + ' Durchgaengen'}${info})`);
     const plunge = Math.max(1, Math.round(tl.feed / 3));
     let pos = null;
-    const emit = (s, withF) => {
-      const fd = withF ? ` F${gn(tl.feed)}` : '', gc = s.ccw ? 'G3' : 'G2';
-      if (s.t === 'L') out.push(`G1 ${at(s.x, s.y)}${fd}`);
+    const emit = (s, withF, ze) => {
+      const fd = withF ? ` F${gn(tl.feed)}` : '', gc = s.ccw ? 'G3' : 'G2', zw = ze === undefined ? '' : ` Z${gn(ze)}`;
+      if (s.t === 'L') out.push(`G1 ${at(s.x, s.y)}${zw}${fd}`);
       else if (pos && Math.hypot(pos[0] - s.x, pos[1] - s.y) < 1e-6) { /* Vollkreis: als zwei Halbkreise, sonst zeigen Viewer/Steuerungen ihn nicht */
         const m = [2 * (pos[0] + s.i) - pos[0], 2 * (pos[1] + s.j) - pos[1]];
         out.push(`${gc} ${at(m[0], m[1])} I${gn(s.i)} J${gn(s.j)}${fd}`, `${gc} ${at(s.x, s.y)} I${gn(-s.i)} J${gn(-s.j)}`);
-      } else out.push(`${gc} ${at(s.x, s.y)} I${gn(s.i)} J${gn(s.j)}${fd}`);
+      } else out.push(`${gc} ${at(s.x, s.y)}${zw} I${gn(s.i)} J${gn(s.j)}${fd}`);
       pos = [s.x, s.y];
     };
     /* Aufträge: V-Carve Ring für Ring (jeder Ring hat eigene Tiefe), sonst Schicht für Schicht */
     const jobs = [];
     if (vc) loops.forEach(lp => { const nn = Math.max(1, Math.ceil(lp.z / tl.step - 1e-9)); for (let k = 1; k <= nn; k++) jobs.push({ lp, z: -lp.z * k / nn }); });
-    else for (let k = 1; k <= n; k++) loops.forEach(lp => jobs.push({ lp, z: -depth * k / n }));
+    else if (!pocket) for (let k = 1; k <= n; k++) loops.forEach(lp => jobs.push({ lp, z: -depth * k / n }));
     jobs.forEach(({ lp, z }, ji) => {
       if (ji === 0 || lp !== jobs[ji - 1].lp || !lp.closed) out.push(ji === 0 ? `G0 Z${gn(safe)}` : 'G0 Z1', `G0 ${at(lp.start[0], lp.start[1])}`);
       out.push(`G1 Z${gn(z)} F${plunge}`); pos = lp.start;
@@ -2479,6 +2684,35 @@ function genGcode() {
         });
       } else lp.segs.forEach((sg, si) => emit(sg, si === 0));
     });
+    /* Tasche: eine durchgehende Spirale von innen nach außen (Außenkontur zuletzt). Bahnen werden auf Tiefe verbunden,
+       Eintauchen per Rampe; Z fährt nur noch heraus, wenn ein Übergang nicht frei im ausgeräumten Bereich liegt. */
+    if (pocket && !vc) {
+      const rc = tl.d / 2, dd = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), chk = RR.chk;
+      const lineOK = (a, b) => { const m = Math.max(1, Math.ceil(dd(a, b) / 0.5)); for (let i = 0; i <= m; i++) if (!chk(a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m, rc)) return false; return true; };
+      const emitN = (s, ze, wf) => emit(s.t === 'L' ? { t: 'L', x: s.b[0], y: s.b[1] } : { t: 'A', x: s.b[0], y: s.b[1], i: s.c[0] - pos[0], j: s.c[1] - pos[1], ccw: s.ccw }, wf, ze);
+      let cur = null;
+      for (let k = 1; k <= n; k++) {
+        const z = -(zs + (depth - zs) * k / n), zp = -(zs + (depth - zs) * (k - 1) / n); /* zp = Boden der Schicht darüber */
+        chainOrder(loops).forEach((lp0, li) => {
+          let lp = lp0, linked = false;
+          if (lp0.closed) { lp = restartAt(lp0, cur || lp0.start, cur && li > 0 ? rc : 0); linked = !!cur && li > 0 && dd(cur, lp.start) <= 2 * tl.d && lineOK(cur, lp.start); }
+          const st = lp.start;
+          if (linked) emit({ t: 'L', x: st[0], y: st[1] }, true);
+          else {
+            if (!cur) out.push(`G0 Z${gn(safe)}`, `G0 ${at(st[0], st[1])}`, `G0 Z${gn(zp + 0.3)}`);
+            else if (li === 0 && lineOK(cur, st)) out.push(`G0 Z${gn(zp + 0.3)}`, `G0 ${at(st[0], st[1])}`);
+            else out.push('G0 Z1', `G0 ${at(st[0], st[1])}`, `G0 Z${gn(zp + 0.3)}`);
+            pos = st;
+            const hx = lp.closed ? helix(lp, zp + 0.3, z) : null;
+            if (hx) hx.forEach((h, hi) => emitN(h.s, h.z, hi === 0)); else out.push(`G1 Z${gn(z)} F${plunge}`);
+          }
+          pos = st;
+          lp.segs.forEach((sg, si) => emit(sg, si === 0));
+          cur = lp.closed ? st : [lp.segs[lp.segs.length - 1].x, lp.segs[lp.segs.length - 1].y];
+        });
+      }
+      donePk.push({ chk, depth, r: rc });
+    }
     out.push(`G0 Z${gn(safe)}`);
   });
   if (spin) out.push('M5');
@@ -2486,7 +2720,7 @@ function genGcode() {
   return { warns, code: out.join('\n') + '\n', paths: paths.length };
 }
 function openGc() {
-  $('#cbSpin').checked = S.spindle;
+  $('#cbSpin').checked = S.spindle; $('#cbClimb').checked = S.climb;
   const r = relRun ? relRun() : genGcode();
   $('#gcWarn').innerHTML = r.warns.map(w => '⚠ ' + esc(w)).join('<br>');
   $('#gcOut').value = r.code;
@@ -2523,7 +2757,7 @@ function pvParse(code) {
   return { mv, min: t };
 }
 function pvUpdate() {
-  const key = snapshot() + JSON.stringify(S.tools) + [S.board, S.safeZ, S.origin, S.spindle, relOn, relCode.length].join();
+  const key = snapshot() + JSON.stringify(S.tools) + [S.board, S.safeZ, S.origin, S.spindle, S.climb, relOn, relCode.length].join();
   if (key !== pvKey) { pvKey = key; const r = pvParse((relOn && relCode ? relCode : genGcode().code) || ''); pvMoves = r.mv; pvInfo = r.min ? `Fräszeit ca. ${f(r.min)} min` : ''; }
 }
 function pvDraw(C) {
@@ -2667,15 +2901,24 @@ $('#btnPv').onclick = () => {
 $('#btnGc').onclick = () => { relRun = null; openGc(); };
 $('#gcClose').onclick = () => hideM('mGc');
 $('#cbSpin').addEventListener('change', e => { S.spindle = e.target.checked; save(); openGc(); });
+$('#cbClimb').addEventListener('change', e => { S.climb = e.target.checked; save(); openGc(); });
 $('#gcCopy').onclick = async () => {
   const ta = $('#gcOut');
   try { await navigator.clipboard.writeText(ta.value); } catch (e) { ta.focus(); ta.select(); document.execCommand('copy'); }
   $('#gcInfo').textContent = 'In die Zwischenablage kopiert.';
 };
+/* Dateiname erfragen -> "name.nc" oder null bei Abbruch */
+window.askNcName = function (def) {
+  let n = prompt('Dateiname für den G-Code eingeben (wird als .nc gespeichert):', def);
+  if (n === null) return null;
+  n = n.trim().replace(/\.(nc|gcode|ngc|tap)$/i, '').replace(/[\\/:*?"<>|]/g, '_');
+  return (n || def) + '.nc';
+};
 $('#gcSave').onclick = () => {
+  const fn = askNcName('cnc-zeichnung'); if (fn === null) return;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([$('#gcOut').value], { type: 'text/plain' }));
-  a.download = 'cnc-zeichnung.nc'; document.body.appendChild(a); a.click(); a.remove();
+  a.download = fn; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
 
@@ -2729,6 +2972,7 @@ function exportProject(){
     safeZ: S.safeZ,
 
     spindle: S.spindle,
+    climb: S.climb,
 
     tools: S.tools,
     nextTool: S.nextTool
@@ -2810,6 +3054,7 @@ async function importProject(file){
     if(data.spindle !== undefined){
       S.spindle = data.spindle;
     }
+    if(data.climb !== undefined) S.climb = data.climb;
 
     if(data.tools){
       S.tools = data.tools;
@@ -2887,7 +3132,101 @@ try {
 /* ---------- Sprache / Language (DE/EN) ---------- */
 (() => {
 const D = new Map(), R = [];
-`Version 3.9|Version 3.9
+`Version 4.0|Version 4.0
+alle Ports|all ports
+getrennt|disconnected
+Brett|Board
+Eilgänge zeigen|Show rapids
+Spur leeren|Clear trail
+Kein Auftrag.|No job.
+Steuern|Control
+Auftrag|Job
+Fläche|Surface
+Schritt mm|Step mm
+∞ halten|∞ hold
+Zum Ziel fahren|Go to target
+(in die Ansicht tippen)|(tap in the view)
+Ziel|Target
+Datei(en)…|File(s)…
+Anordnen|Arrange
+Brett Breite mm|Board width mm
+Brett Höhe mm|Board height mm
+Verfahren, solange die Taste gehalten wird|Jog while the key is held
+Aktuell eingesetztes Werkzeug|Currently inserted tool
+Fährt die Außenmaße aller Teile einmal ab (Spindel aus, bei sicherer Höhe)|Traces the outer dimensions of all parts once (spindle off, at safe height)
+Zeigt alle seriellen Geräte, nicht nur CH340/CH9102, FTDI, CP210x, Arduino, PL2303, STM32, RP2040|Shows all serial devices, not only CH340/CH9102, FTDI, CP210x, Arduino, PL2303, STM32, RP2040
+USB-Chips in der Auswahl: WCH CH340/CH341/CH9102, FTDI, Silicon Labs CP210x, Arduino, PL2303, STM32, RP2040, Teensy. Sonst „alle Ports“ anhaken.|USB chips in the list: WCH CH340/CH341/CH9102, FTDI, Silicon Labs CP210x, Arduino, PL2303, STM32, RP2040, Teensy. Otherwise tick "all ports".
+Keine Konturen gezeichnet.|No contours drawn.
+Getrennt.|Disconnected.
+Ungültiger $-Befehl|Invalid $ command
+Homing nicht aktiviert|Homing not enabled
+G-Code nicht unterstützt|G-code not supported
+Jog außerhalb Verfahrweg|Jog outside travel range
+Probe-Fehler|Probe error
+Reset während Bewegung|Reset during motion
+Homing: Schalter nicht gefunden|Homing: switch not found
+Homing fehlgeschlagen|Homing failed
+Ungültiges Ziel|Invalid target
+Planfräsen|Surfacing
+Zoll (G20) nicht unterstützt.|Inches (G20) not supported.
+Ziehe vom Mittelpunkt zur Ecke.|Drag from the centre to the corner.
+✓ Motoren werden gehalten ($1=255)|✓ Motors are held ($1=255)
+Noch keine Teile. „Aus Zeichnung“ oder Dateien laden.|No parts yet. Load "From drawing" or files.
+Beim Anordnen drehen (90°) – Maserung beachten|Rotate when arranging (90°) – mind the grain
+15° nach links drehen|Rotate 15° left
+15° nach rechts drehen|Rotate 15° right
+Dateiname für den G-Code eingeben (wird als .nc gespeichert):|Enter a file name for the G-code (saved as .nc):
+Teile in der Ansicht ziehen oder X/Y eintippen (linke untere Ecke).|Drag parts in the view or type X/Y (lower left corner).
+Werkzeuge in der Reihenfolge des Einsetzens|Tools in order of insertion
+Eingesetzt|Inserted
+Nach Werkzeug sortieren, kürzester Weg|Sort by tool, shortest path
+Wechselposition|Change position
+Maschinenkoordinaten (Referenzfahrt nötig), leer = stehen bleiben.|Machine coordinates (homing required), empty = stay.
+Am Ende zur Endposition fahren|Move to end position at the end
+Endposition|End position
+Endposition X|End position X
+Endposition Y|End position Y
+Werkstückkoordinaten (Nullpunkt), leer = 0.|Work coordinates (zero point), empty = 0.
+.nc speichern|Save .nc
+Auftrag starten|Start job
+Opferplatte planfräsen|Surface the spoilboard
+Breite × Höhe|Width × height
+Fräser Ø mm|Cutter Ø mm
+Bahnabstand %|Stepover %
+Tiefe mm|Depth mm
+Zustellung|Depth per pass
+Sichere Z|Safe Z
+Eckenradius|Corner radius
+nur Schnecke|spiral only
+Über die Kante laufen (Fräsermitte auf der Kante)|Run over the edge (cutter center on the edge)
+Spindel M3/M5|Spindle M3/M5
+Fahrmuster|Toolpath pattern
+Zickzack|Zigzag
+Schnecke|Spiral
+Fläche fräsen|Mill surface
+Z0 = Plattenoberfläche. Ein Eintauchen, danach ohne Anheben (weitere Durchgänge laufen rückwärts).|Z0 = plate surface. One plunge, then no lifting (further passes run backwards).
+Motoren halten ($1)|Hold motors ($1)
+Dauerhaft ($1=255)|Permanent ($1=255)
+Automatisch lösen ($1=25)|Auto release ($1=25)
+Konsole|Console
+GRBL-Einstellungen|GRBL settings
+Verbinden, dann werden die Werte geladen.|Connect to load the values.
+Noch keine Teile. „Aus Zeichnung“ oder Dateien laden.|No parts yet. Use "From drawing" or load files.
+ist eingesetzt|is inserted
+Keine Werkzeugangaben in den Dateien.|No tool information in the files.
+Werkzeugwechsel|Tool change
+Werkzeug wechseln, danach Z neu setzen (Z0 auf die Oberfläche). Die Spindel ist aus.|Change the tool, then reset Z (Z0 on the surface). The spindle is off.
+Motoren halten|Hold motors
+Eilgang|Rapid
+Programm fertig ✓|Program finished ✓
+Nicht verbunden.|Not connected.
+Programm läuft.|Program running.
+Es läuft bereits ein Auftrag.|A job is already running.
+Keine Teile geladen.|No parts loaded.
+Bereich zu klein.|Area too small.
+Nichts zu fahren.|Nothing to move.
+Erst ein Ziel in der Ansicht antippen.|First tap a target in the view.
+Zeichnung hat keine Fräsbahnen.|Drawing has no toolpaths.
 Öffnen|Open
 Speichern|Save
 Maßstab|Scale
@@ -2966,7 +3305,8 @@ Steg Breite mm|Tab width mm
 Steg Höhe mm|Tab height mm
 G-Code für GRBL|G-code for GRBL
 Spindel mit M3/M5 steuern|Control spindle with M3/M5
-Datei laden|Download file
+Gleichlauf (statt Gegenlauf)|Climb milling (instead of conventional)
+Speichern (.nc)|Save as .nc
 An Maschine|To machine
 Maschine (GRBL)|Machine (GRBL)
 Verbinden|Connect
@@ -3174,7 +3514,17 @@ const lc = s => tr(s).toLowerCase();
  [/^Fräser zu groß für die (.+)\. Sie wird übersprungen\.$/, a => `Cutter too large for the ${lc(a)}. Skipped.`],
  [/^(\d+) Insel\(n\) liegen nicht in der (.+) oder zu nah am Rand und werden nicht umfahren\.$/, (n, a) => `${n} island(s) are not inside the ${lc(a)} or too close to the edge and are not bypassed.`],
  [/^(.+) Sie wird übersprungen\.$/, a => `${tr(a)} Skipped.`],
- [/^Fräszeit ca\. (.*)$/, a => 'Milling time approx. ' + a]
+ [/^Fräszeit ca\. (.*)$/, a => 'Milling time approx. ' + a],
+ [/^(\d+) Teil\(e\)$/, n => `${n} part(s)`],
+ [/^Maße (.+)$/, a => 'Size ' + a],
+ [/^Bahnabstand (.+) mm$/, a => `Stepover ${a} mm`],
+ [/^Fahrweg (.+) m$/, a => `Path length ${a} m`],
+ [/^(\d+) Durchgang\/-gänge$/, n => `${n} pass(es)`],
+ [/^ca\. (\d+) Min \(ohne Beschleunigung\)$/, n => `approx. ${n} min (without acceleration)`],
+ [/^Läuft – (.*)$/, a => 'Running – ' + a],
+ [/^Fräser (.+)$/, a => 'Cutter ' + a],
+ [/^Datei nicht lesbar: (.*)$/, a => 'File not readable: ' + a],
+ [/^Auftrag abgebrochen: (.*)$/, a => 'Job cancelled: ' + tr(a)]
 ].forEach(r => R.push(r));
 
 const HELP_EN = `CNC DRAWING APP – USER MANUAL
@@ -3344,7 +3694,7 @@ Tool list (Options → Tool list):
   - "Control spindle with M3/M5" on/off (turn off if the spindle is
     run by hand).
   - Copy          Code to the clipboard
-  - Download file Save G-code as a file (download)
+  - Save as .nc   Save G-code as an .nc file. You are asked for the file name.
   - To machine    Pass the code directly to the machine (see 7.)
 
 
@@ -3381,6 +3731,25 @@ SAFETY: Clamp the workpiece firmly before starting, check the origin,
 keep the emergency stop within reach and never leave the machine
 running unattended. Check the G-code in the preview beforehand.
 
+
+7a. SEVERAL PARTS, TOOLS, SURFACING
+The "Machine" dialog has four pages: Control, Job, Surface, Machine.
+  - Job: load "From drawing" and any number of G-code files. Drag the parts in
+    the view or type X/Y (lower left corner). Coordinates are shifted when
+    sending. "Arrange" places them side by side; with "Rotate when arranging"
+    ticked they are turned by 90° where that fits more parts on the board
+    (mind the grain!). ↺ / ↻ rotate a single part in 15° steps. Saving the job as .nc
+    asks for a file name.
+  - Tools: read from M0 (Werkzeugwechsel: ...), M6/T... and comments. The list
+    shows the order for inserting them. On a change the job stops (dialog with
+    Z buttons and Z=0). With $1=255 the motors stay energized. Optional: change
+    position in machine coordinates.
+  - Sorting: parts with the same tool are grouped, then shortest path.
+  - Surface: surface the spoilboard, zigzag or spiral (rounded corners), the
+    tool plunges once and never lifts again.
+  - Step "∞ hold": moves while the key is held down.
+  - USB chips in the list: CH340/CH9102, FTDI, CP210x, Arduino, PL2303, STM32,
+    RP2040. If your board does not show up: tick "all ports".
 
 8. CALIBRATING THE SCALE
 ------------------------
@@ -3476,225 +3845,451 @@ apply();
 </script>
 </body></html>
 <script>
-/* ---------- GRBL-Sender (Web Serial, Edge/Chrome) ---------- */
+/* ---------- Maschine (GRBL 1.1, Web Serial): Steuern · Auftrag · Fläche · Maschine ---------- */
 (() => {
-const $ = s => document.querySelector(s), M = $('#mSend');
-const st = { port: null, rd: null, wr: null, open: false, poll: 0, state: 'getrennt', mpos: [0, 0, 0], wco: [0, 0, 0], wpos: null, fs: [0, 0],
-  queue: [], sent: [], used: 0, done: 0, total: 0, running: false, paused: false, segs: [], buf: '' };
-const enc = new TextEncoder(), RX = 120;
-const log = (t, c) => { const L = $('#sdLog'), d = document.createElement('div'); if (c) d.className = c; d.textContent = t; L.appendChild(d); while (L.childNodes.length > 300) L.firstChild.remove(); L.scrollTop = L.scrollHeight; };
-const wr = d => st.wr ? st.wr.write(typeof d === 'string' ? enc.encode(d) : Uint8Array.of(d)) : Promise.resolve();
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const fx = v => v == null ? '–' : v.toFixed(3);
+'use strict';
+const M = document.getElementById('mSend'), $ = s => M.querySelector(s), $$ = s => [...M.querySelectorAll(s)];
+const F = n => (+(+n).toFixed(3)).toString(), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms)), enc = new TextEncoder(), RX = 120;
+const VID = { 0x1A86: 'WCH CH340/CH341/CH9102', 0x0403: 'FTDI', 0x10C4: 'Silicon Labs CP210x', 0x2341: 'Arduino', 0x2A03: 'Arduino', 0x067B: 'Prolific PL2303', 0x0483: 'STM32', 0x2E8A: 'RP2040', 0x16C0: 'Teensy' };
+const FIL = Object.keys(VID).map(v => ({ usbVendorId: +v }));
+const ERR = { 1: 'G-Code-Wort ohne Zahl', 2: 'Zahlenformat falsch', 3: 'Ungültiger $-Befehl', 4: 'Negativer Wert', 5: 'Homing nicht aktiviert', 8: 'Nur im Leerlauf erlaubt', 9: 'Gesperrt (Alarm): $X', 10: 'Soft-Limit ohne Homing', 11: 'Zeile zu lang', 15: 'Jog außerhalb Verfahrweg', 20: 'G-Code nicht unterstützt', 21: 'Achsen-Konflikt', 22: 'Vorschub (F) fehlt', 24: 'Zwei Achsbefehle', 33: 'Ungültiges Ziel', 34: 'Bogen-Radiusfehler', 35: 'Bogen ohne I/J' };
+const ALM = { 1: 'Hard-Limit', 2: 'Soft-Limit', 3: 'Reset während Bewegung', 4: 'Probe-Fehler', 5: 'Probe-Fehler', 6: 'Homing fehlgeschlagen', 7: 'Homing fehlgeschlagen', 8: 'Homing fehlgeschlagen', 9: 'Homing: Schalter nicht gefunden' };
+const SN = { 0: 'Impulsbreite µs', 1: 'Motor-Haltezeit ms (255 = immer)', 2: 'Step invert', 3: 'Dir invert', 4: 'Enable invert', 5: 'Limit invert', 6: 'Probe invert', 10: 'Statusbericht', 11: 'Junction Deviation', 12: 'Bogen-Toleranz', 13: 'Zoll-Anzeige', 20: 'Soft-Limits', 21: 'Hard-Limits', 22: 'Homing', 23: 'Homing Dir invert', 24: 'Homing langsam', 25: 'Homing schnell', 26: 'Entprellen', 27: 'Abheben', 30: 'Spindel max', 31: 'Spindel min', 32: 'Laser-Modus', 100: 'X Schritte/mm', 101: 'Y Schritte/mm', 102: 'Z Schritte/mm', 110: 'X max Geschw.', 111: 'Y max Geschw.', 112: 'Z max Geschw.', 120: 'X Beschl.', 121: 'Y Beschl.', 122: 'Z Beschl.', 130: 'X Weg', 131: 'Y Weg', 132: 'Z Weg' };
+const COL = ['#D24A05', '#2E7D9E', '#2E9E5B', '#B8860B', '#7A5AC8', '#C2386B', '#3B7A57', '#8A5A2B'];
+const S = { open: false, port: null, rd: null, wr: null, poll: 0, state: 'getrennt', mpos: [0, 0, 0], wco: [0, 0, 0], wpos: [0, 0, 0], fs: [0, 0], set: {}, q: [], used: 0, job: null,
+  parts: [], sel: -1, board: { w: 600, h: 400 }, target: null, trail: [], page: 'jog', mode: 1, jogging: false, hold: false, hint: {} };
+try { const b = JSON.parse(localStorage.getItem('cncBoard')); if (b && b.w > 0 && b.h > 0) S.board = b; S.hold = localStorage.getItem('cncHold') === '1'; } catch (e) {}
+$('#xBw').value = S.board.w; $('#xBh').value = S.board.h; $('#xSw').value = S.board.w; $('#xSh').value = S.board.h; $('#xHold').checked = S.hold;
 
-/* ---- Verbindung ---- */
+/* ---- Meldungen ---- */
+const log = (t, c) => { const L = $('#xLog'), d = document.createElement('div'); if (c) d.className = c; d.textContent = t; L.appendChild(d); while (L.childNodes.length > 300) L.firstChild.remove(); L.scrollTop = L.scrollHeight; };
+let nt = 0;
+function note(t, err) { log(t, err ? 'err' : ''); const e = $('#xMsg'); e.textContent = t; e.style.color = err ? 'var(--danger)' : ''; clearTimeout(nt); nt = setTimeout(() => { e.textContent = ''; }, 7000); }
+
+/* ---- Seriell ---- */
+const wb = d => S.wr ? S.wr.write(typeof d === 'string' ? enc.encode(d) : Uint8Array.of(d)).catch(() => {}) : Promise.resolve();
+function cmd(s, quiet) {
+  if (!S.open) { note('Nicht verbunden.', 1); return false; }
+  wb(s + '\n'); S.q.push({ len: s.length + 1, k: 'c' }); S.used += s.length + 1; if (!quiet) log('> ' + s, 'tx'); return true;
+}
 async function connect() {
-  if (!('serial' in navigator)) { log('Web Serial fehlt. Bitte Edge oder Chrome am PC benutzen (Datei per file:// oder https).', 'err'); return; }
+  if (!('serial' in navigator)) return note('Web Serial fehlt. Bitte Edge oder Chrome am PC benutzen (Datei per file:// oder https).', 1);
   try {
-    const port = await navigator.serial.requestPort();
-    await port.open({ baudRate: +$('#sdBaud').value });
-    st.port = port; st.wr = port.writable.getWriter(); st.open = true; st.buf = '';
-    log('Verbunden.'); ui(); readLoop(port);
-    st.poll = setInterval(() => { if (st.open) wr('?').catch(() => {}); }, 250);
-    setTimeout(() => wr('\n').catch(() => {}), 1500); setTimeout(() => { if (hold && st.open) sendLine('$1=255', true); }, 2300); /* Board startet beim Öffnen oft neu */
-  } catch (e) { log('Verbinden fehlgeschlagen: ' + e.message, 'err'); }
+    const port = await navigator.serial.requestPort($('#xAll').checked ? {} : { filters: FIL });
+    await port.open({ baudRate: +$('#xBaud').value, bufferSize: 4096 });
+    S.port = port; S.wr = port.writable.getWriter(); S.open = true; S.q = []; S.used = 0;
+    const i = port.getInfo(); log(`Verbunden: ${VID[i.usbVendorId] || 'USB-Seriell'} (VID ${(i.usbVendorId || 0).toString(16)}, PID ${(i.usbProductId || 0).toString(16)})`);
+    ui(); readLoop(port);
+    setTimeout(() => { if (S.open) wb(0x18); }, 1500);
+    setTimeout(() => { if (S.open) S.poll = setInterval(() => S.open && wb('?'), 200); }, 2200);
+  } catch (e) { note('Verbinden fehlgeschlagen: ' + e.message, 1); }
 }
 async function readLoop(port) {
-  const dec = new TextDecoder(); st.rd = port.readable.getReader();
-  try { for (;;) { const { value, done } = await st.rd.read(); if (done) break; feed(dec.decode(value, { stream: true })); } }
-  catch (e) { if (st.open) log('Verbindung verloren: ' + e.message, 'err'); }
-  finally { try { st.rd.releaseLock(); } catch (e) {} if (st.open) cleanup(); }
+  const dec = new TextDecoder(); let buf = ''; S.rd = port.readable.getReader();
+  try { for (;;) { const { value, done } = await S.rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const L = buf.split(/\r?\n/); buf = L.pop(); L.forEach(l => { l = l.trim(); if (l) onLine(l); }); } }
+  catch (e) { if (S.open) log('Verbindung verloren: ' + e.message, 'err'); }
+  await closePort();
 }
-async function cleanup() {
-  st.open = false; clearInterval(st.poll); st.running = false; st.paused = false; st.sent = []; st.used = 0;
-  try { await st.rd.cancel(); } catch (e) {}
-  try { st.wr.releaseLock(); } catch (e) {}
-  await sleep(50); try { await st.port.close(); } catch (e) {}
-  st.port = st.wr = st.rd = null; st.state = 'getrennt'; ui(); log('Getrennt.');
+async function closePort() {
+  if (!S.port) return; const p = S.port; S.port = null; S.open = false; clearInterval(S.poll); S.job = null; S.q = []; S.used = 0;
+  try { S.rd.releaseLock(); } catch (e) {} try { S.wr.releaseLock(); } catch (e) {} try { await p.close(); } catch (e) {}
+  S.rd = S.wr = null; S.state = 'getrennt'; $('#xTc').hidden = true; ui(); log('Getrennt.');
 }
-$('#sdConn').onclick = () => st.open ? cleanup() : connect();
+$('#xConn').onclick = async () => { if (S.open) { try { await S.rd.cancel(); } catch (e) {} } else connect(); };
 
 /* ---- Empfang ---- */
-function feed(t) {
-  st.buf += t; const lines = st.buf.split(/\r?\n/); st.buf = lines.pop();
-  lines.forEach(l => { l = l.trim(); if (l) handle(l); });
+function onLine(l) {
+  if (l[0] === '<') return status(l);
+  if (l === 'ok') { const e = S.q.shift(); if (e) { S.used -= e.len; if (S.job) { S.job.tl = Date.now(); if (e.k === 'j') S.job.ack++; } } prog(); pump(); return; }
+  if (l.startsWith('error:')) {
+    const n = +l.slice(6), e = S.q.shift(); if (e) S.used -= e.len; const t = `Fehler ${n}: ${ERR[n] || ''}`; log(t, 'err');
+    if (S.job && e && e.k === 'j') abortJob(t + ` (Zeile ${S.job.ack + 1})`); else note(t, 1); return;
+  }
+  if (l.startsWith('ALARM:')) { const n = +l.slice(6); note(`ALARM ${n}: ${ALM[n] || ''}. Mit $X entsperren.`, 1); if (S.job) abortJob('Alarm', 1); return; }
+  if (/^Grbl/i.test(l)) { S.q = []; S.used = 0; $('#xState').title = l; log(l); if (S.job) abortJob('Reset', 1); cmd('$$', 1); if (S.hold) cmd('$1=255', 1); return; }
+  const m = l.match(/^\$(\d+)=(.*)$/); if (m) { S.set[m[1]] = m[2]; clearTimeout(S.rs); S.rs = setTimeout(renderSet, 150); return; }
+  log(l);
 }
-function handle(l) {
-  if (l[0] === '<') return status(l.slice(1, -1));
-  if (l === 'ok') return ack();
-  if (l.startsWith('error')) { log(l, 'err'); return ack(l); }
-  log(l, /ALARM/i.test(l) ? 'err' : '');
+function status(l) {
+  const p = l.slice(1, -1).split('|'); S.state = p[0].split(':')[0]; let mp, wp;
+  p.slice(1).forEach(f => { const i = f.indexOf(':'); if (i < 0) return; const k = f.slice(0, i), n = f.slice(i + 1).split(',').map(Number);
+    if (k === 'MPos') mp = n; else if (k === 'WPos') wp = n; else if (k === 'WCO') S.wco = n; else if (k === 'FS') S.fs = n; else if (k === 'F') S.fs = [n[0], 0]; });
+  if (mp) { S.mpos = mp; S.wpos = mp.map((v, i) => v - S.wco[i]); } else if (wp) { S.wpos = wp; S.mpos = wp.map((v, i) => v + S.wco[i]); }
+  if (S.job && /^(Run|Hold|Jog|Door|Home)/.test(S.state)) S.job.seen = true;
+  if (/^(Run|Jog)/.test(S.state)) { const t = S.trail, w = S.wpos, L = t[t.length - 1]; if (!L || Math.hypot(L[0] - w[0], L[1] - w[1]) > .2) { t.push([w[0], w[1]]); if (t.length > 8000) t.shift(); } }
+  pump(true); ui();
 }
-function status(s) {
-  const p = s.split('|'); st.state = p[0]; let gotW = false;
-  p.slice(1).forEach(x => {
-    const [k, v] = x.split(':'); if (!v) return; const n = v.split(',').map(Number);
-    if (k === 'MPos') st.mpos = n; else if (k === 'WPos') { st.wpos = n; gotW = true; } else if (k === 'WCO') st.wco = n; else if (k === 'FS') st.fs = n; else if (k === 'F') st.fs = [n[0], 0];
-  });
-  if (!gotW) st.wpos = st.mpos.map((m, i) => m - st.wco[i]); else st.mpos = st.wpos.map((w, i) => w + st.wco[i]);
+
+/* ---- Befehle (Jog, Nullpunkt, Spindel ...) ---- */
+const ready = () => { if (!S.open) { note('Nicht verbunden.', 1); return false; } if (S.job && S.job.state === 'run') { note('Programm läuft.', 1); return false; } return true; };
+const step = () => $('#xStep').value === 'inf' ? 'inf' : Math.max(0.01, +$('#xStep').value || 1), feedv = () => Math.max(1, +$('#xFeed').value || 800);
+let stepMode = '';
+function jog(a) {
+  if (!ready()) return; const ax = a[0], d = a[1] === '-' ? -1 : 1;
+  if (stepMode === 'inf') { const dist = Math.max(10, Math.abs(+S.set[130 + 'XYZ'.indexOf(ax)]) || 1000); S.jogging = true; cmd(`$J=G21G91${ax}${F(d * dist)}F${feedv()}`, 1); }
+  else cmd(`$J=G21G91${ax}${F(d * step())}F${feedv()}`, 1);
+}
+const jogEnd = () => { if (S.jogging) { S.jogging = false; wb(0x85); } };
+$$('[data-j]').forEach(b => { b.onpointerdown = () => jog(b.dataset.j); b.onpointerup = b.onpointerleave = jogEnd; });
+$$('[data-s]').forEach(b => b.onclick = () => { stepMode = b.dataset.s === 'inf' ? 'inf' : ''; if (!stepMode) $('#xStep').value = b.dataset.s; $$('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+$('#xStep').oninput = () => { stepMode = ''; $$('[data-s]').forEach(x => x.setAttribute('aria-pressed', 'false')); };
+$$('[data-z]').forEach(b => b.onclick = () => ready() && cmd('G10 L20 P1 ' + b.dataset.z));
+$$('[data-c]').forEach(b => b.onclick = () => S.open ? cmd(b.dataset.c) : note('Nicht verbunden.', 1));
+$$('[data-o]').forEach(b => b.onclick = () => S.open && wb(+b.dataset.o));
+$('#xJogStop').onclick = () => S.open && wb(0x85);
+$('#xGoXY').onclick = () => { if (!ready()) return; if (S.wpos[2] < 3) cmd('G90 G0 Z5'); cmd('G90 G0 X0 Y0'); };
+$('#xGoZ').onclick = () => ready() && cmd('G90 G0 Z0');
+$('#xZup').onclick = () => ready() && cmd(`$J=G21G91Z5F${feedv()}`, 1);
+$('#xGoT').onclick = () => { if (!S.target) return note('Erst ein Ziel in der Ansicht antippen.', 1); if (!ready()) return; if (S.wpos[2] < 3) cmd('G90 G0 Z5'); cmd(`G90 G0 X${F(S.target[0])} Y${F(S.target[1])}`); };
+$('#xM3').onclick = () => ready() && cmd('M3 S' + (+$('#xS').value || 0)); $('#xM5').onclick = () => ready() && cmd('M5');
+$('#xReset').onclick = () => { if (!S.open) return; S.job = null; S.q = []; S.used = 0; wb(0x18); log('Reset gesendet.'); prog(); };
+$('#xCmd').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim() && S.open) { cmd(e.target.value.trim()); e.target.value = ''; } });
+$('#xClr').onclick = () => { S.trail = []; draw(); };
+function setHold(on) {
+  if (S.job && S.job.state === 'run') { $('#xHold').checked = S.hold; return note('Motorhaltestrom nur im Stillstand änderbar.', 1); }
+  S.hold = on; $('#xHold').checked = on; try { localStorage.setItem('cncHold', on ? '1' : '0'); } catch (e) {}
+  if (S.open) { cmd(on ? '$1=255' : '$1=25'); S.set[1] = on ? '255' : '25'; renderSet(); } ui();
+}
+$('#xHold').onchange = e => setHold(e.target.checked); $('#xH1').onclick = () => setHold(true); $('#xH0').onclick = () => setHold(false);
+function renderSet() {
+  const k = Object.keys(S.set).map(Number).sort((a, b) => a - b);
+  if (k.length) { $('#xSets').innerHTML = k.map(n => `<div class="xset"><span>$${n} ${SN[n] || ''}</span><input type="number" data-n="${n}" value="${esc(S.set[n])}" step="any"><button class="mini" data-n="${n}" type="button">OK</button></div>`).join('');
+    $$('#xSets button').forEach(b => b.onclick = () => { const v = $(`#xSets input[data-n="${b.dataset.n}"]`).value; if (v !== '' && cmd(`$${b.dataset.n}=${v}`)) { S.set[b.dataset.n] = v; ui(); } }); }
   ui();
 }
-function ack(err) {
-  const l = st.sent.shift(); if (!l) return; st.used -= l.len + 1;
-  if (!l.manual) { st.done++; if (err) { st.running = false; st.paused = false; log(`Abbruch bei Zeile ${l.i + 1}: ${l.txt}`, 'err'); } }
-  pump(); ui();
-}
-
-/* ---- Senden (Zeichenzähler-Protokoll, 128-Byte-Puffer) ---- */
-function sendLine(txt, manual) {
-  if (!st.open) return false; const l = { txt, len: txt.length, manual: !!manual };
-  st.sent.push(l); st.used += l.len + 1; wr(txt + '\n').catch(e => log(e.message, 'err')); log(txt, 'tx'); return true;
-}
-function pump() {
-  while (st.running && st.queue.length) {
-    const l = st.queue[0]; if (st.used + l.len + 1 > RX) break;
-    st.queue.shift(); st.sent.push(l); st.used += l.len + 1; wr(l.txt + '\n').catch(() => {});
-    if (/^M0(\D|$)/.test(l.txt)) log('M0: Werkzeugwechsel. Danach „Weiter“ drücken.', 'err');
-  }
-  if (st.running && !st.queue.length && !st.sent.length) { st.running = false; log('Programm fertig.'); }
-}
-const clean = t => t.split(/\r?\n/).map(s => s.replace(/\(.*?\)/g, '').replace(/;.*$/, '').trim()).filter(Boolean);
-function load(code, name) {
-  if (st.running) return log('Während des Laufs nicht möglich.', 'err');
-  const L = clean(code || ''); st.prog = L.map((txt, i) => ({ txt, len: txt.length, i })); st.total = L.length; st.done = 0; st.segs = parse(L);
-  $('#sdInfo').textContent = L.length ? `${name || 'G-Code'}: ${L.length} Zeilen` : 'Kein G-Code geladen.'; ui();
-}
-$('#sdLoad').onclick = () => load(window.cncGetCode && window.cncGetCode(), 'Zeichnung');
-$('#sdFile').onclick = () => $('#sdFileIn').click();
-$('#sdFileIn').onchange = async e => { const f = e.target.files[0]; if (f) load(await f.text(), f.name); e.target.value = ''; };
-$('#sdStart').onclick = () => {
-  if (!st.open) return log('Nicht verbunden.', 'err');
-  if (!st.prog || !st.prog.length) return log('Kein G-Code geladen.', 'err');
-  if (st.running) return; if (!/^Idle/.test(st.state)) return log('Maschine nicht bereit (Status: ' + st.state + ').', 'err');
-  if (!confirm('Nullpunkt (X, Y, Z) gesetzt, Material gespannt, Fräser eingesetzt? Start?')) return;
-  st.queue = st.prog.slice(); st.done = 0; st.running = true; st.paused = false; log('Start.'); pump(); ui();
-};
-$('#sdPause').onclick = () => {
-  if (!st.open) return;
-  if (/^Hold/.test(st.state) || st.paused) { wr('~'); st.paused = false; } else { wr('!'); st.paused = true; }
-};
-$('#sdStop').onclick = async () => {
-  if (!st.open) return; st.running = false; st.queue = []; await wr('!'); await sleep(150); await wr(0x18);
-  st.sent = []; st.used = 0; st.paused = false; log('Gestoppt (Soft-Reset). Position evtl. verloren: Nullpunkt prüfen, ggf. $X.', 'err'); ui();
-};
-
-/* ---- Jog, Nullpunkt, Kommandos ---- */
-const ready = () => { if (!st.open) { log('Nicht verbunden.', 'err'); return false; } if (st.running) { log('Programm läuft.', 'err'); return false; } return true; };
-const step = () => Math.max(0.01, +$('#sdStep').value || 1), feedv = () => Math.max(1, +$('#sdFeed').value || 800);
-function jog(a) {
-  if (!ready()) return; const ax = a[0], d = (a[1] === '-' ? -1 : 1) * step();
-  sendLine(`$J=G21G91${ax}${+d.toFixed(3)}F${feedv()}`, true);
-}
-document.querySelectorAll('#mSend [data-j]').forEach(b => b.onclick = () => jog(b.dataset.j));
-document.querySelectorAll('#mSend [data-s]').forEach(b => b.onclick = () => { $('#sdStep').value = b.dataset.s; });
-document.querySelectorAll('#mSend [data-z]').forEach(b => b.onclick = () => ready() && sendLine('G10 L20 P1 ' + b.dataset.z, true));
-document.querySelectorAll('#mSend [data-c]').forEach(b => b.onclick = () => ready() && sendLine(b.dataset.c, true));
-$('#sdJogStop').onclick = () => st.open && wr(0x85);
-$('#sdGoXY').onclick = () => { if (!ready()) return; if (!st.wpos || st.wpos[2] < 3) sendLine('G90 G0 Z5', true); sendLine('G90 G0 X0 Y0', true); };
-$('#sdGoZ').onclick = () => ready() && sendLine('G90 G0 Z0', true);
-$('#sdZup').onclick = () => ready() && sendLine(`$J=G21G91Z5F${feedv()}`, true);
-$('#sdM3').onclick = () => ready() && sendLine('M3 S' + (+$('#sdS').value || 0), true);
-$('#sdM5').onclick = () => ready() && sendLine('M5', true);
-/* Haltestrom: $1=255 (Motoren bleiben bestromt) / $1=25 (Standard) */
-let hold = false; try { hold = localStorage.getItem('cncHold') === '1'; } catch (e) {}
-$('#cbHold').checked = hold;
-$('#cbHold').onchange = e => {
-  if (st.open && st.running) { e.target.checked = hold; return log('Motorhaltestrom nur im Stillstand änderbar.', 'err'); }
-  hold = e.target.checked; try { localStorage.setItem('cncHold', hold ? '1' : '0'); } catch (x) {}
-  if (st.open) sendLine(hold ? '$1=255' : '$1=25', true);
-};
-$('#sdReset').onclick = () => { if (!st.open) return; st.running = false; st.queue = []; st.sent = []; st.used = 0; wr(0x18); log('Reset gesendet.'); };
-$('#sdCmd').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim() && ready()) { sendLine(e.target.value.trim(), true); e.target.value = ''; } });
-
-/* ---- Tastatur (nur wenn Sender offen) ---- */
 document.addEventListener('keydown', e => {
-  if (M.hidden || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (M.hidden || S.page !== 'jog' || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
   const k = { ArrowRight: 'X+', ArrowLeft: 'X-', ArrowUp: 'Y+', ArrowDown: 'Y-', PageUp: 'Z+', PageDown: 'Z-' }[e.key];
   if (k) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) jog(k); }
 }, true);
+document.addEventListener('keyup', jogEnd, true);
+
+/* ---- G-Code einlesen: Werkzeugmarker erkennen, Vorschau ---- */
+function prep(text) {
+  const items = [], tools = [], hint = {};
+  for (const raw of text.split(/\r?\n/)) {
+    const cms = [...raw.matchAll(/\(([^)]*)\)|;(.*)$/g)].map(m => (m[1] ?? m[2] ?? '').trim());
+    let l = raw.replace(/\([^)]*\)/g, '').replace(/;.*$/, '').replace(/%/g, '').toUpperCase().replace(/\s+/g, '').replace(/^N\d+/, ''), wc = null;
+    for (const c of cms) {
+      let m = c.match(/^Werkzeugwechsel:\s*(.+)$/i); if (m) { wc = { n: m[1].trim(), ex: 1 }; continue; }
+      m = c.match(/^Werkzeug:\s*(.+?)(?:\s+-\s+Durchmesser.*)?$/i); if (m) { wc = wc || { n: m[1].trim(), ex: 0 }; continue; }
+      m = c.match(/^T\s*(\d+)\s*[:=-]?\s*(.+)$/i); if (m) hint['T' + m[1]] = m[2].trim();
+    }
+    const t = l.match(/T(\d+)/), m6 = /M0?6(?!\d)/.test(l);
+    if (wc) { items.push({ tool: wc.n, ex: wc.ex }); if (!tools.includes(wc.n)) tools.push(wc.n); if (l === 'M0') l = ''; }
+    else if (t) { const k = 'T' + t[1]; items.push({ tool: k, ex: m6 ? 1 : 0 }); if (!tools.includes(k)) tools.push(k); }
+    l = l.replace(/T\d+/g, '').replace(/M0?6(?!\d)/g, '');
+    if (l) items.push(l);
+  }
+  return { items, tools, hint };
+}
+function parseItems(items) {
+  const segs = [], bc = [1e9, 1e9, -1e9, -1e9], ba = [1e9, 1e9, -1e9, -1e9]; let x = 0, y = 0, g = 0, abs = true, warn = '';
+  const add = (a, b, c, d, r) => { segs.push([a, b, c, d, r]); const t = r ? ba : bc; t[0] = Math.min(t[0], a, c); t[1] = Math.min(t[1], b, d); t[2] = Math.max(t[2], a, c); t[3] = Math.max(t[3], b, d); };
+  for (const l of items) {
+    if (typeof l !== 'string') continue; const w = {}; let m; const re = /([A-Z])(-?\d*\.?\d+)/g;
+    while ((m = re.exec(l))) { const c = m[1], v = +m[2]; if (c === 'G') { if (v === 90) abs = true; else if (v === 91) abs = false; else if (v === 20) warn = 'Zoll (G20) nicht unterstützt.'; else if (v <= 3) g = v; } else w[c] = v; }
+    if (w.X == null && w.Y == null) continue;
+    const nx = w.X == null ? x : abs ? w.X : x + w.X, ny = w.Y == null ? y : abs ? w.Y : y + w.Y;
+    if ((g === 2 || g === 3) && (w.I != null || w.J != null)) {
+      const cx = x + (w.I || 0), cy = y + (w.J || 0), r = Math.hypot(x - cx, y - cy); let a0 = Math.atan2(y - cy, x - cx), d = Math.atan2(ny - cy, nx - cx) - a0;
+      if (g === 3) { if (d <= 1e-9) d += 2 * Math.PI; } else if (d >= -1e-9) d -= 2 * Math.PI;
+      const n = Math.max(6, Math.ceil(Math.abs(d) * r / 1.5)); let px = x, py = y;
+      for (let k = 1; k <= n; k++) { const a = a0 + d * k / n, qx = k === n ? nx : cx + r * Math.cos(a), qy = k === n ? ny : cy + r * Math.sin(a); add(px, py, qx, qy, 0); px = qx; py = qy; }
+    } else add(x, y, nx, ny, g === 0 ? 1 : 0);
+    x = nx; y = ny;
+  }
+  let bb = bc[0] < 1e8 ? bc : ba; if (bb[0] > 1e8) bb = [0, 0, 10, 10];
+  return { segs, bb, warn };
+}
+function mkPart(name, text, fromDraw) {
+  const p = prep(text); if (fromDraw && p.items[p.items.length - 1] === 'G0X0Y0') p.items.pop();
+  const r = parseItems(p.items), bb = r.bb, part = { name, items: p.items, bb, w: bb[2] - bb[0], h: bb[3] - bb[1], bw: bb[2] - bb[0], bh: bb[3] - bb[1], rot: 0, M: [1, 0, 0, 1, 0, 0], segs: r.segs, tools: p.tools, fromDraw, color: COL[S.parts.length % COL.length], ox: bb[0], oy: bb[1] };
+  const pc = new Path2D(), pr = new Path2D();
+  r.segs.forEach(s => { const P = s[4] ? pr : pc; P.moveTo(s[0] - bb[0], s[1] - bb[1]); P.lineTo(s[2] - bb[0], s[3] - bb[1]); }); part.pc = pc; part.pr = pr;
+  Object.assign(S.hint, p.hint); if (r.warn) note(name + ': ' + r.warn, 1);
+  return part;
+}
+async function loadFiles(files) {
+  for (const f of files) { try { const pt = mkPart(f.name, await f.text(), false); pt.ox = pt.oy = 0; S.parts.push(pt); log(`${f.name}: ${F(pt.w)} × ${F(pt.h)} mm`); } catch (e) { note('Datei nicht lesbar: ' + f.name, 1); } }
+  arrange(); S.sel = S.parts.length - 1; renderParts();
+}
+function loadDrawing(quiet) {
+  const code = window.cncGetCode && window.cncGetCode(); if (!code) { if (!quiet) note('Zeichnung hat keine Fräsbahnen.', 1); return; }
+  const i = S.parts.findIndex(p => p.fromDraw), pt = mkPart('Zeichnung', code, true);
+  if (i >= 0) { pt.ox = S.parts[i].ox; pt.oy = S.parts[i].oy; pt.color = S.parts[i].color; S.parts[i] = pt; S.sel = i; } else { S.parts.push(pt); S.sel = S.parts.length - 1; }
+  renderParts();
+}
+/* Drehung in Grad (15°-Schritte): Drehung um die Mitte der Original-Hüllbox, danach Hüllbox an den Nullpunkt; M = Matrix lokal -> gedreht */
+function rotInfo(p, deg) {
+  const t = deg * Math.PI / 180; let c = Math.cos(t), sn = Math.sin(t); if (Math.abs(c) < 1e-12) c = 0; if (Math.abs(sn) < 1e-12) sn = 0;
+  const cx = p.bw / 2, cy = p.bh / 2, bb = p.bb, cut = p.segs.some(g => !g[4]); let n0 = 1e9, n1 = 1e9, x0 = -1e9, x1 = -1e9;
+  const add = (x, y) => { const u = x - bb[0] - cx, v = y - bb[1] - cy, ru = c * u - sn * v + cx, rv = sn * u + c * v + cy; n0 = Math.min(n0, ru); n1 = Math.min(n1, rv); x0 = Math.max(x0, ru); x1 = Math.max(x1, rv); };
+  if (!p.segs.length) [[bb[0], bb[1]], [bb[2], bb[1]], [bb[2], bb[3]], [bb[0], bb[3]]].forEach(q => add(q[0], q[1]));
+  for (const g of p.segs) { if (cut && g[4]) continue; add(g[0], g[1]); add(g[2], g[3]); }
+  return { w: x0 - n0, h: x1 - n1, M: [c, sn, -sn, c, cx - c * cx + sn * cy - n0, cy - sn * cx - c * cy - n1] };
+}
+function setRot(p, deg) { deg = ((Math.round(deg / 15) * 15) % 360 + 360) % 360; const r = deg ? rotInfo(p, deg) : { w: p.bw, h: p.bh, M: [1, 0, 0, 1, 0, 0] }; p.rot = deg; p.w = r.w; p.h = r.h; p.M = r.M; }
+const ROTM = p => p.M || [1, 0, 0, 1, 0, 0];
+function layout(its, W) {
+  let x = 10, y = 10, rh = 0; const pos = [];
+  for (const t of its) { if (x + t.w > W && x > 10) { x = 10; y += rh + 10; rh = 0; } pos.push([x, y]); x += t.w + 10; rh = Math.max(rh, t.h); }
+  return { pos, used: y + rh };
+}
+/* Anordnen: bei aktivem Haken werden Ausrichtung (0°/90°) und Reihenfolge ausprobiert, es gewinnt die kleinste belegte Höhe */
+function arrange() {
+  const ps = S.parts, W = S.board.w, rotOk = $('#xArrRot') && $('#xArrRot').checked; let best = null;
+  const modes = rotOk ? ['keep', 'land', 'port'] : ['keep'], sorts = rotOk ? [0, 1] : [0];
+  for (const m of modes) for (const so of sorts) {
+    const its = ps.map((p, i) => {
+      if (m === 'keep' || p.rot % 90) return { i, r: p.rot, w: p.w, h: p.h }; /* Teile mit frei eingestelltem Winkel (z. B. 45°) bleiben so */
+      const r = (m === 'land') === (p.bw >= p.bh) ? 0 : 90; return { i, r, w: r ? p.bh : p.bw, h: r ? p.bw : p.bh };
+    });
+    if (so) its.sort((a, b) => b.h - a.h || b.w - a.w);
+    const L = layout(its, W); if (!best || L.used < best.used - 1e-6) best = { used: L.used, its, pos: L.pos };
+  }
+  if (!best) return;
+  best.its.forEach((t, k) => { const p = ps[t.i]; if (t.r !== p.rot) setRot(p, t.r); p.ox = best.pos[k][0]; p.oy = best.pos[k][1]; });
+}
+$('#xDraw').onclick = () => loadDrawing(); $('#xFile').onclick = () => $('#xFileIn').click();
+$('#xFileIn').onchange = e => { loadFiles([...e.target.files]); e.target.value = ''; };
+$('#xArr').onclick = () => { arrange(); renderParts(); };
+['dragover', 'drop'].forEach(ev => $('#xView').addEventListener(ev, e => { e.preventDefault(); if (ev === 'drop') { loadFiles([...e.dataTransfer.files]); tab('job'); } }));
+function renderParts() {
+  $('#xParts').innerHTML = S.parts.map((p, i) => `<div class="xpart ${i === S.sel ? 'sel' : ''}" data-i="${i}"><i style="background:${p.color}"></i><div class="n">${esc(p.name)}<small>${F(p.w)} × ${F(p.h)} mm${p.rot ? ' · ↻' + p.rot + '°' : ''}${p.tools.length ? ' · ' + p.tools.length + ' Werkzeug' + (p.tools.length > 1 ? 'e' : '') : ''}</small></div>X<input type="number" data-k="ox" value="${F(p.ox)}">Y<input type="number" data-k="oy" value="${F(p.oy)}"><button class="mini" data-a="rotl" type="button" aria-label="15° nach links drehen" title="15° nach links drehen">↺</button><button class="mini" data-a="rotr" type="button" aria-label="15° nach rechts drehen" title="15° nach rechts drehen">↻</button><button class="mini" data-a="dup" type="button" aria-label="Duplizieren">⧉</button><button class="mini" data-a="del" type="button" aria-label="Entfernen">✕</button></div>`).join('') || '<div class="mono">Noch keine Teile. „Aus Zeichnung“ oder Dateien laden.</div>';
+  renderTools(); jinfo(); draw();
+}
+$('#xParts').onclick = e => {
+  const r = e.target.closest('.xpart'); if (!r) return; const i = +r.dataset.i, a = e.target.closest('[data-a]');
+  if (a && a.dataset.a === 'del') { S.parts.splice(i, 1); S.sel = -1; } else if (a && a.dataset.a === 'dup') { S.parts.splice(i + 1, 0, { ...S.parts[i], fromDraw: false, ox: S.parts[i].ox + 10, oy: S.parts[i].oy + 10 }); }
+  else if (a && (a.dataset.a === 'rotl' || a.dataset.a === 'rotr')) { const p = S.parts[i], cx = p.ox + p.w / 2, cy = p.oy + p.h / 2; setRot(p, p.rot + (a.dataset.a === 'rotr' ? 15 : -15)); p.ox = Math.round((cx - p.w / 2) * 2) / 2; p.oy = Math.round((cy - p.h / 2) * 2) / 2; S.sel = i; }
+  else { if (e.target.tagName !== 'INPUT') { S.sel = i; $$('.xpart').forEach((x, j) => x.classList.toggle('sel', j === i)); draw(); } return; }
+  renderParts();
+};
+$('#xParts').onchange = e => { const r = e.target.closest('.xpart'); if (r && e.target.dataset.k) { S.parts[+r.dataset.i][e.target.dataset.k] = +e.target.value || 0; jinfo(); draw(); } };
+
+/* ---- Werkzeuge, Reihenfolge ---- */
+const lbl = n => S.hint[n] ? n + ' – ' + S.hint[n] : n;
+function order() {
+  const ps = [...S.parts]; if (!$('#xOpt').checked || ps.length < 2) return ps;
+  const first = p => { const t = p.items.find(i => typeof i !== 'string'); return t ? t.tool : ''; }, T0 = $('#xT0').value.trim(), groups = [];
+  ps.forEach(p => { const k = first(p); let g = groups.find(g => g.k === k); if (!g) groups.push(g = { k, l: [] }); g.l.push(p); });
+  groups.sort((a, b) => (b.k === T0) - (a.k === T0)); const res = []; let cur = [S.open ? S.wpos[0] : 0, S.open ? S.wpos[1] : 0];
+  const dist = p => Math.hypot(p.ox + p.w / 2 - cur[0], p.oy + p.h / 2 - cur[1]);
+  for (const g of groups) { const r = [...g.l]; while (r.length) { r.sort((a, b) => dist(a) - dist(b)); const p = r.shift(); res.push(p); cur = [p.ox + p.w / 2, p.oy + p.h / 2]; } }
+  return res;
+}
+function toolSeq() {
+  const seq = []; let cur = $('#xT0').value.trim(), ch = 0;
+  for (const p of order()) for (const it of p.items) { if (typeof it === 'string') continue; if (it.tool !== cur) { if (cur || it.ex) ch++; cur = it.tool; } let e = seq.find(s => s.n === it.tool); if (!e) seq.push(e = { n: it.tool, p: new Set() }); e.p.add(p.name); }
+  return { seq, ch };
+}
+function renderTools() {
+  const { seq, ch } = toolSeq();
+  $('#xTools').innerHTML = seq.length ? seq.map((s, i) => `<div class="sdrow" style="justify-content:space-between"><span><b style="color:var(--accent)">${i + 1}.</b> ${esc(lbl(s.n))}<br><small>${[...s.p].map(esc).join(', ')}</small></span><button class="mini" data-t="${esc(s.n)}" type="button">ist eingesetzt</button></div>`).join('') + `<div>${ch} Werkzeugwechsel im Auftrag</div>` : 'Keine Werkzeugangaben in den Dateien.';
+  $$('#xTools [data-t]').forEach(b => b.onclick = () => { $('#xT0').value = b.dataset.t; renderTools(); });
+}
+$('#xT0').oninput = () => renderTools(); $('#xOpt').onchange = () => { renderTools(); draw(); };
+
+/* ---- Auftrag bauen ---- */
+function xf(l, dx, dy, st) {
+  if (/G(10|28|30|92)(?!\d)/.test(l)) { st.drop++; return null; }
+  const g = l.match(/G9[01](?![\d.])/g); if (g) g.forEach(x => { st.rel = x === 'G91'; });
+  l = l.replace(/G(64|98|99)(?!\d)/g, '').replace(/G43(?!\.)(H\d+)?/g, '').replace(/M(2|30)(?!\d)/g, '');
+  if (st.rot) {
+    const P = st.p, M = P.M, bb = P.bb, g = c => { const m = l.match(new RegExp(c + '(-?\\d*\\.?\\d+)')); return m ? +m[1] : null; };
+    const hasXY = /[XY]-?[\d.]/.test(l), hasIJ = /[IJ]-?[\d.]/.test(l), rv = (a, b) => [M[0] * a + M[2] * b, M[1] * a + M[3] * b];
+    if (hasXY || hasIJ) {
+      const X = g('X'), Y = g('Y'), I = g('I'), J = g('J'); let o = '';
+      if (hasXY) {
+        let nx, ny;
+        if (st.rel) { nx = X == null ? 0 : X; ny = Y == null ? 0 : Y; st.x += nx; st.y += ny; const v = rv(nx, ny); nx = v[0]; ny = v[1]; }
+        else { nx = X == null ? st.x : X; ny = Y == null ? st.y : Y; st.x = nx; st.y = ny; const u = nx - bb[0], w = ny - bb[1]; nx = P.ox + M[0] * u + M[2] * w + M[4]; ny = P.oy + M[1] * u + M[3] * w + M[5]; }
+        o += 'X' + F(nx) + 'Y' + F(ny);
+      }
+      if (hasIJ) { const v = rv(I || 0, J || 0); o += 'I' + F(v[0]) + 'J' + F(v[1]); }
+      l = l.replace(/[XYIJ]-?\d*\.?\d+/g, '') + o;
+    }
+    if (l.length > 78) st.long++; return l;
+  }
+  if (!st.rel && (dx || dy)) l = l.replace(/([XY])(-?\d*\.?\d+)/g, (m, a, v) => a + F(+v + (a === 'X' ? dx : dy)));
+  if (l.length > 78) st.long++; return l;
+}
+function buildJob() {
+  const items = ['G21', 'G90', 'G94'], w = { drop: 0, long: 0 }; let cur = $('#xT0').value.trim();
+  for (const p of order()) {
+    const st = { rel: false, drop: 0, long: 0, rot: p.rot || 0, p, x: 0, y: 0 }, dx = p.ox - p.bb[0], dy = p.oy - p.bb[1]; items.push('G90');
+    for (const it of p.items) { if (typeof it !== 'string') { if (it.tool !== cur) { if (cur || it.ex) items.push({ t: 'tool', n: it.tool }); cur = it.tool; } continue; } const s = xf(it, dx, dy, st); if (s) items.push(s); }
+    w.drop += st.drop; w.long += st.long;
+  }
+  items.push('M5'); if ($('#xEnd').checked) items.push('G0X' + F(parseFloat($('#xEx').value) || 0) + 'Y' + F(parseFloat($('#xEy').value) || 0));
+  return { items: items.map(x => typeof x === 'string' ? { t: 'g', s: x } : x), w };
+}
+function bboxParts() { if (!S.parts.length) return null; let b = [1e9, 1e9, -1e9, -1e9]; S.parts.forEach(p => { b = [Math.min(b[0], p.ox), Math.min(b[1], p.oy), Math.max(b[2], p.ox + p.w), Math.max(b[3], p.oy + p.h)]; }); return b; }
+function jinfo() { const b = bboxParts(), t = $('#xJInfo'); if (!b) { t.textContent = ''; return; } const out = b[0] < 0 || b[1] < 0 || b[2] > S.board.w || b[3] > S.board.h;
+  t.textContent = `${S.parts.length} Teil(e) · Maße ${F(b[2] - b[0])} × ${F(b[3] - b[1])} mm` + (out ? ' · ⚠ liegt außerhalb des Bretts' : ''); t.style.color = out ? 'var(--danger)' : ''; }
+function save(n, t) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+$('#xExp').onclick = () => { if (!S.parts.length) return note('Keine Teile geladen.', 1); const fn = askNcName('auftrag'); if (fn === null) return; save(fn, buildJob().items.map(i => i.t === 'tool' ? `M0 (Werkzeugwechsel: ${i.n})` : i.s).join('\n') + '\n'); };
+function frame(b) {
+  if (!b) return note('Nichts zu fahren.', 1); if (!ready()) return; const f = feedv(), n = v => +v.toFixed(3), [a, c, d, e] = b;
+  if (S.wpos[2] < 3) cmd('G90 G0 Z5'); cmd(`G90 G0 X${n(a)} Y${n(c)}`);
+  [[d, c], [d, e], [a, e], [a, c]].forEach(p => cmd(`G90 G1 X${n(p[0])} Y${n(p[1])} F${f}`));
+  note(`Rahmen ${n(d - a)} × ${n(e - c)} mm wird abgefahren (Spindel unverändert). Bei Alarm: Maße passen nicht in den Verfahrweg.`);
+}
+$('#xFrame').onclick = () => frame(bboxParts());
+$('#xGo').onclick = () => { if (!S.parts.length) return note('Keine Teile geladen.', 1); const j = buildJob(); if (j.w.drop) note(`${j.w.drop} Zeilen mit G10/G28/G30/G92 entfernt.`); if (j.w.long) note(`${j.w.long} Zeilen länger als 80 Zeichen: GRBL meldet evtl. error:11.`, 1); startJob(j.items, 'Auftrag'); };
+
+/* ---- Streaming (Zeichenzähler-Protokoll) ---- */
+function startJob(items, name) {
+  if (!S.open) return note('Nicht verbunden.', 1); if (S.job) return note('Es läuft bereits ein Auftrag.', 1);
+  if (!/^Idle/.test(S.state)) return note('Maschine nicht bereit (Status: ' + S.state + ').', 1);
+  if (!confirm('Nullpunkt (X, Y, Z) gesetzt, Material gespannt, Fräser eingesetzt? Start?')) return;
+  S.job = { items, i: 0, ack: 0, total: items.filter(x => x.t === 'g').length, state: 'run', name, seen: false, tl: Date.now() }; S.trail = []; log('Start: ' + name); pump(); prog(); ui();
+}
+const idleDone = j => !S.q.length && S.state === 'Idle' && (j.seen || Date.now() - j.tl > 1500);
+function pump(fresh) {
+  const j = S.job; if (!j || j.state !== 'run') return;
+  while (j.i < j.items.length) {
+    const it = j.items[j.i];
+    if (it.t === 'tool') { if (fresh && idleDone(j)) { j.state = 'tool'; toolStop(it); } return; }
+    const L = it.s.length + 1; if (S.used + L > RX) return;
+    wb(it.s + '\n'); S.q.push({ len: L, k: 'j' }); S.used += L; j.i++; j.seen = false; j.tl = Date.now();
+  }
+  if (fresh && idleDone(j)) { S.job = null; note('Programm fertig ✓'); prog(); ui(); }
+}
+function prog() { const j = S.job; $('#xProg').max = j ? j.total || 1 : 1; $('#xProg').value = j ? j.ack : 0; $('#xInfo').textContent = j ? `${j.name}: ${j.ack}/${j.total} Zeilen` : 'Kein Auftrag.'; }
+async function abortJob(why, soft) {
+  S.job = null; $('#xTc').hidden = true; note('Auftrag abgebrochen: ' + why, 1);
+  if (!soft && S.open) { await wb('!'); await sleep(150); await wb(0x18); S.q = []; S.used = 0; } prog(); ui();
+}
+$('#xPause').onclick = () => { if (!S.open) return; if (/^Hold/.test(S.state)) wb('~'); else wb('!'); };
+$('#xStop').onclick = async () => {
+  if (!S.open) return; S.job = null; await wb('!'); await sleep(150); await wb(0x18); S.q = []; S.used = 0; $('#xTc').hidden = true;
+  note('Gestoppt (Soft-Reset). Position evtl. verloren: Nullpunkt prüfen, ggf. $X.', 1); prog(); ui();
+};
+function toolStop(it) {
+  const g = id => $('#' + id).value.trim(); cmd('M5', 1);
+  if (g('xTcz') !== '') cmd(`G53 G0 Z${g('xTcz')}`, 1); if (g('xTcx') !== '' && g('xTcy') !== '') cmd(`G53 G0 X${g('xTcx')} Y${g('xTcy')}`, 1);
+  const h = +S.set[1] === 255;
+  $('#xTcB').innerHTML = `<h2>Werkzeugwechsel</h2><div style="font:600 22px var(--font-mono)">${esc(lbl(it.n))}</div><div class="hint">Werkzeug wechseln, danach Z neu setzen (Z0 auf die Oberfläche). Die Spindel ist aus.</div>
+    <div class="mono" style="color:${h ? 'var(--ink)' : 'var(--danger)'}">${h ? '✓ Motoren werden gehalten ($1=255)' : '⚠ Motoren können nach dem Stillstand abfallen ($1=' + (S.set[1] ?? '?') + ')'}</div>
+    <div class="sdrow"><button class="mini" data-q="Z10" type="button">Z +10</button><button class="mini" data-q="Z1" type="button">Z +1</button><button class="mini" data-q="Z-1" type="button">Z −1</button><button class="mini" data-q="Z0" type="button">Z0 setzen</button>${h ? '' : '<button class="mini" data-q="H" type="button">Motoren halten</button>'}</div>
+    <div class="row inline" style="justify-content:flex-end"><button class="btn danger" data-q="X" type="button">Abbrechen</button><button class="btn primary" data-q="GO" type="button">Weiter</button></div>`;
+  $('#xTc').hidden = false;
+  $$('#xTcB [data-q]').forEach(b => b.onclick = () => {
+    const q = b.dataset.q, j = S.job; if (!j) { $('#xTc').hidden = true; return; }
+    if (q === 'Z0') cmd('G10 L20 P1 Z0'); else if (q === 'H') { S.hold = true; $('#xHold').checked = true; cmd('$1=255'); S.set[1] = '255'; toolStop2(); }
+    else if (q === 'X') { abortJob('Werkzeugwechsel abgebrochen'); } else if (q === 'GO') { $('#xTc').hidden = true; j.i++; j.state = 'run'; j.seen = false; j.tl = Date.now(); pump(); }
+    else cmd(`$J=G21G91Z${q.slice(1)}F500`, 1);
+  });
+  function toolStop2() { const e = $('#xTcB .mono'); if (e) { e.textContent = '✓ Motoren werden gehalten ($1=255)'; e.style.color = 'var(--ink)'; } }
+}
+
+/* ---- Planfräsen: Zickzack oder Schnecke, ohne Z-Hub ---- */
+const sp = () => { const g = id => +$('#' + id).value; return { x: g('xSx'), y: g('xSy'), w: g('xSw'), h: g('xSh'), d: g('xSd') || 1, pct: g('xSpc') || 50, z: Math.abs(g('xSz')), dz: Math.abs(g('xSdz')) || .5, f: g('xSf') || 800, safe: g('xSsf'), R: Math.abs(g('xSR')), over: $('#xSov').checked, spin: $('#xSsp').checked, S: g('xSS'), mode: S.mode }; };
+function surfSegs(p) {
+  const s = Math.max(.1, p.d * p.pct / 100), m = p.over ? 0 : p.d / 2, xa = p.x + m, xb = p.x + p.w - m, ya = p.y + m, yb = p.y + p.h - m; if (xb <= xa || yb <= ya) return null;
+  const segs = []; let P = { x: xa, y: ya }; const last = () => segs.length ? segs[segs.length - 1] : P;
+  const L = (x, y) => { const q = last(); if (Math.hypot(x - q.x, y - q.y) > 1e-4) segs.push({ x, y }); }, A = (x, y, cx, cy) => { const q = last(); if (Math.hypot(x - q.x, y - q.y) > 1e-4) segs.push({ x, y, cx, cy, ccw: 1 }); };
+  if (p.mode === 0) { let y = ya, dir = 1; for (;;) { L(dir > 0 ? xb : xa, y); if (y >= yb - 1e-6) break; y = Math.min(y + s, yb); L(dir > 0 ? xb : xa, y); dir = -dir; } }
+  else {
+    let a = xa, b = ya, c = xb, e = yb, r = Math.max(0, Math.min(p.R, (c - a) / 2, (e - b) / 2)); P = { x: a + r, y: b };
+    for (let guard = 0; guard < 5000; guard++) {
+      L(c - r, b); A(c, b + r, c - r, b + r); L(c, e - r); A(c - r, e, c - r, e - r); L(a + r, e); A(a, e - r, a + r, e - r);
+      const a2 = a + s, b2 = b + s, c2 = c - s, e2 = e - s;
+      if (c2 - a2 > 1e-3 && e2 - b2 > 1e-3) { const r2 = Math.max(0, Math.min(p.R, (c2 - a2) / 2, (e2 - b2) / 2)); L(a2, b2 + r2); A(a2 + r2, b2, a2 + r2, b2 + r2); a = a2; b = b2; c = c2; e = e2; r = r2; }
+      else { L(a, b + r); A(a + r, b, a + r, b + r); break; }
+    }
+  }
+  return { P, segs, s };
+}
+function surfG(p) {
+  const sg = surfSegs(p); if (!sg) return null; const { P, segs } = sg, pts = [P, ...segs], fz = Math.max(50, Math.round(p.f / 3)), n = Math.ceil(p.z / p.dz - 1e-9) || 1;
+  const out = ['G21 G90 G94', 'G0 Z' + F(p.safe), `G0 X${F(P.x)} Y${F(P.y)}`]; if (p.spin) out.push('M3 S' + F(p.S), 'G4 P3');
+  for (let k = 0; k < n; k++) {
+    const z = -Math.min(p.z, p.dz * (k + 1)), fw = k % 2 === 0; out.push(`G1 Z${F(z)} F${fz}`); let first = 1; const idx = [...segs.keys()]; if (!fw) idx.reverse();
+    for (const i of idx) { const s = segs[i], e = fw ? s : pts[i], st = fw ? pts[i] : s, ff = first ? ' F' + p.f : ''; first = 0;
+      if (s.cx === undefined) out.push(`G1 X${F(e.x)} Y${F(e.y)}${ff}`); else out.push(`G${(fw ? s.ccw : !s.ccw) ? 3 : 2} X${F(e.x)} Y${F(e.y)} I${F(s.cx - st.x)} J${F(s.cy - st.y)}${ff}`); }
+  }
+  out.push('G0 Z' + F(p.safe)); if (p.spin) out.push('M5'); return out;
+}
+function surfPts(sg) {
+  const pts = [[sg.P.x, sg.P.y]];
+  for (const s of sg.segs) { const q = pts[pts.length - 1]; if (s.cx === undefined) pts.push([s.x, s.y]); else { const r = Math.hypot(q[0] - s.cx, q[1] - s.cy), a0 = Math.atan2(q[1] - s.cy, q[0] - s.cx); for (let i = 1; i <= 8; i++) { const a = a0 + Math.PI / 2 * i / 8; pts.push([s.cx + r * Math.cos(a), s.cy + r * Math.sin(a)]); } } }
+  return pts;
+}
+function surfInfo() {
+  const p = sp(), sg = surfSegs(p); if (!sg) { $('#xSinfo').textContent = 'Bereich zu klein.'; return; }
+  const pts = surfPts(sg); let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); const n = Math.ceil(p.z / p.dz - 1e-9) || 1;
+  $('#xSinfo').textContent = `Bahnabstand ${F(sg.s)} mm · Fahrweg ${F(len * n / 1000)} m · ${n} Durchgang/-gänge · ca. ${Math.ceil(len * n / p.f)} Min (ohne Beschleunigung)`;
+}
+$$('#xp-surf input').forEach(i => i.oninput = () => { surfInfo(); draw(); });
+$$('#xPat button').forEach(b => b.onclick = () => { $$('#xPat button').forEach(x => x.setAttribute('aria-pressed', x === b)); S.mode = +b.dataset.m; surfInfo(); draw(); });
+$('#xSgo').onclick = () => { const g = surfG(sp()); if (!g) return note('Bereich zu klein.', 1); startJob(g.map(s => ({ t: 'g', s })), 'Planfräsen'); };
+$('#xSexp').onclick = () => { const g = surfG(sp()); g ? save('planfraesen.nc', g.join('\n') + '\n') : note('Bereich zu klein.', 1); };
+$('#xSframe').onclick = () => { const p = sp(); frame([p.x, p.y, p.x + p.w, p.y + p.h]); };
+
+/* ---- Brett, Seiten ---- */
+['xBw', 'xBh'].forEach(id => $('#' + id).onchange = () => { S.board = { w: +$('#xBw').value || 600, h: +$('#xBh').value || 400 }; $('#xSw').value = S.board.w; $('#xSh').value = S.board.h; try { localStorage.setItem('cncBoard', JSON.stringify(S.board)); } catch (e) {} jinfo(); surfInfo(); draw(); });
+function tab(p) {
+  S.page = p; $$('#xTabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === p)); $$('.xpage').forEach(e => e.classList.toggle('on', e.id === 'xp-' + p));
+  if (p === 'surf') surfInfo(); if (p === 'mach') renderSet(); draw();
+}
+$$('#xTabs button').forEach(b => b.onclick = () => tab(b.dataset.p));
 
 /* ---- Anzeige ---- */
 function ui() {
-  const o = st.open, S = $('#sdState'), base = (st.state || '').split(':')[0];
-  S.textContent = o ? (st.running ? 'Läuft – ' : '') + base : 'getrennt'; S.className = 'sdstate' + (!o ? ' off' : /Alarm|Door/.test(base) ? ' alarm' : '');
-  $('#sdConn').textContent = o ? 'Trennen' : 'Verbinden';
-  ['X', 'Y', 'Z'].forEach((a, i) => { $('#dw' + a).textContent = o ? fx(st.wpos && st.wpos[i]) : '–'; $('#dm' + a).textContent = o ? fx(st.mpos[i]) : '–'; });
-  $('#sdFS').textContent = `Vorschub ${st.fs[0]} mm/min · Spindel ${st.fs[1]} U/min`;
-  const bb = bbox(); $('#sdBox').textContent = bb ? `Maße: ${(bb[2] - bb[0]).toFixed(1)} × ${(bb[3] - bb[1]).toFixed(1)} mm (X ${bb[0].toFixed(1)}…${bb[2].toFixed(1)}, Y ${bb[1].toFixed(1)}…${bb[3].toFixed(1)})` : 'Maße: –';
-  $('#sdProg').max = st.total || 1; $('#sdProg').value = st.done;
-  if (st.total) $('#sdInfo').textContent = $('#sdInfo').textContent.replace(/ · .*$/, '') + ` · ${st.done}/${st.total}`;
-  $('#sdPause').textContent = (/^Hold/.test(st.state) || st.paused) ? 'Weiter' : 'Pause';
-  $('#sdStart').disabled = !o || st.running;
+  const o = S.open, E = $('#xState'), base = (S.state || '').split(':')[0], run = S.job && S.job.state !== 'tool';
+  E.textContent = o ? (run ? 'Läuft – ' : '') + base : 'getrennt'; E.className = 'sdstate' + (!o ? ' off' : /Alarm|Door/.test(base) ? ' alarm' : '');
+  $('#xConn').textContent = o ? 'Trennen' : 'Verbinden'; const fx = v => v == null ? '–' : v.toFixed(3);
+  ['X', 'Y', 'Z'].forEach((a, i) => { $('#dw' + a).textContent = o ? fx(S.wpos[i]) : '–'; $('#dm' + a).textContent = o ? fx(S.mpos[i]) : '–'; });
+  $('#xFS').textContent = `Vorschub ${S.fs[0]} mm/min · Spindel ${S.fs[1]} U/min`; $('#xPause').textContent = /^Hold/.test(S.state) ? 'Weiter' : 'Pause';
+  $('#xGo').disabled = $('#xSgo').disabled = !o || !!S.job; $('#xHold').checked = S.set[1] !== undefined ? +S.set[1] === 255 : S.hold;
+  $('#xHst').textContent = S.set[1] !== undefined ? `Aktuell $1=${S.set[1]}${+S.set[1] === 255 ? ' (Motoren bleiben bestromt)' : ''}` : '';
   draw();
 }
-
-/* ---- G-Code → Segmente (nur Anzeige) ---- */
-function parse(lines) {
-  const segs = []; let x = 0, y = 0, z = 0, g = 0, abs = true;
-  lines.forEach((ln, li) => {
-    const w = {}; let m; const re = /([A-Z])\s*(-?\d*\.?\d+)/g; let isMove = false;
-    while ((m = re.exec(ln))) {
-      const c = m[1], v = parseFloat(m[2]);
-      if (c === 'G') { if (v === 90) abs = true; else if (v === 91) abs = false; else if (v <= 3) { g = v; isMove = true; } } else w[c] = v;
-    }
-    if (w.X == null && w.Y == null && w.Z == null) return;
-    const nx = w.X == null ? x : abs ? w.X : x + w.X, ny = w.Y == null ? y : abs ? w.Y : y + w.Y, nz = w.Z == null ? z : abs ? w.Z : z + w.Z;
-    const cut = g !== 0 && nz < 0;
-    if ((g === 2 || g === 3) && (w.I != null || w.J != null)) {
-      const cx = x + (w.I || 0), cy = y + (w.J || 0), r = Math.hypot(x - cx, y - cy);
-      let a0 = Math.atan2(y - cy, x - cx), a1 = Math.atan2(ny - cy, nx - cx), d = a1 - a0;
-      if (g === 3) { if (d <= 1e-9) d += 2 * Math.PI; } else if (d >= -1e-9) d -= 2 * Math.PI;
-      const n = Math.max(2, Math.ceil(Math.abs(d) / (Math.PI / 36))); let px = x, py = y;
-      for (let k = 1; k <= n; k++) { const a = a0 + d * k / n, qx = k === n ? nx : cx + r * Math.cos(a), qy = k === n ? ny : cy + r * Math.sin(a); segs.push([px, py, qx, qy, cut, li]); px = qx; py = qy; }
-    } else segs.push([x, y, nx, ny, cut, li]);
-    x = nx; y = ny; z = nz;
-  });
-  return segs;
-}
-/* Außenmaße der Fräsbahn (nur Schnitt-Segmente, sonst alle): [x0,y0,x1,y1] */
-function bbox() {
-  let L = st.segs.filter(s => s[4]); if (!L.length) L = st.segs; if (!L.length) return null;
-  let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
-  L.forEach(s => { a = Math.min(a, s[0], s[2]); c = Math.max(c, s[0], s[2]); b = Math.min(b, s[1], s[3]); d = Math.max(d, s[1], s[3]); });
-  return [a, b, c, d];
-}
-$('#sdFrame').onclick = () => {
-  const bb = bbox(); if (!bb) return log('Kein G-Code geladen.', 'err'); if (!ready()) return;
-  const f = feedv(), n = v => +v.toFixed(3), [a, b, c, d] = bb;
-  if (!st.wpos || st.wpos[2] < 3) sendLine('G90 G0 Z5', true);
-  sendLine('G90 G0 X' + n(a) + ' Y' + n(b), true);
-  [[c, b], [c, d], [a, d], [a, b]].forEach(p => sendLine(`G90 G1 X${n(p[0])} Y${n(p[1])} F${f}`, true));
-  log(`Rahmen ${n(c - a)} x ${n(d - b)} mm wird abgefahren (Spindel aus). Beim Alarm: Maße passen nicht in den Verfahrweg.`);
-};
-let raf = 0;
+const cv = $('#xCv'), ctx = cv.getContext('2d'); let V = { sc: 1, ox: 0, oy: 0 }, raf = 0;
 function draw() { if (!M.hidden && !raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
+new ResizeObserver(draw).observe($('#xView'));
 function paint() {
-  const c = $('#sdCv'), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight; if (!W) return;
-  if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
-  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  const cs = getComputedStyle(document.documentElement), col = n => cs.getPropertyValue(n).trim() || '#888';
-  let x0 = 0, y0 = 0, x1 = 10, y1 = 10;
-  st.segs.forEach(s => { x0 = Math.min(x0, s[0], s[2]); x1 = Math.max(x1, s[0], s[2]); y0 = Math.min(y0, s[1], s[3]); y1 = Math.max(y1, s[1], s[3]); });
-  const wp = st.open && st.wpos; if (wp) { x0 = Math.min(x0, wp[0]); x1 = Math.max(x1, wp[0]); y0 = Math.min(y0, wp[1]); y1 = Math.max(y1, wp[1]); }
-  const pad = 14, k = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (y1 - y0)), ox = pad + (W - 2 * pad - (x1 - x0) * k) / 2, oy = H - pad - (H - 2 * pad - (y1 - y0) * k) / 2;
-  const X = v => ox + (v - x0) * k, Y = v => oy - (v - y0) * k;
-  g.strokeStyle = col('--border'); g.lineWidth = 1; g.beginPath(); g.moveTo(X(0), Y(y0) + 4); g.lineTo(X(0), Y(y1) - 4); g.moveTo(X(x0) - 4, Y(0)); g.lineTo(X(x1) + 4, Y(0)); g.stroke();
-  const pass = (f, style, dash, w) => { g.strokeStyle = style; g.setLineDash(dash); g.lineWidth = w; g.beginPath(); st.segs.forEach(s => { if (f(s)) { g.moveTo(X(s[0]), Y(s[1])); g.lineTo(X(s[2]), Y(s[3])); } }); g.stroke(); };
-  const bb = bbox(); if (bb) { g.strokeStyle = '#d98a00'; g.lineWidth = 1; g.setLineDash([6, 3]); g.strokeRect(X(bb[0]), Y(bb[3]), (bb[2] - bb[0]) * k, (bb[3] - bb[1]) * k); g.setLineDash([]); }
-  pass(s => !s[4], col('--muted'), [2, 4], 1);
-  pass(s => s[4] && s[5] >= st.done, col('--accent'), [], 1.5);
-  pass(s => s[4] && s[5] < st.done, '#2e9e5b', [], 2);
-  g.setLineDash([]);
-  if (wp) { g.strokeStyle = col('--ink'); g.lineWidth = 1.5; g.beginPath(); g.arc(X(wp[0]), Y(wp[1]), 6, 0, 7); g.moveTo(X(wp[0]) - 11, Y(wp[1])); g.lineTo(X(wp[0]) + 11, Y(wp[1])); g.moveTo(X(wp[0]), Y(wp[1]) - 11); g.lineTo(X(wp[0]), Y(wp[1]) + 11); g.stroke(); }
+  const W = cv.clientWidth, H = cv.clientHeight, d = devicePixelRatio || 1; if (!W || !H) return;
+  if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+  const cs = getComputedStyle(document.documentElement), col = n => cs.getPropertyValue(n).trim() || '#888'; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, H);
+  const bw = S.board.w, bh = S.board.h, sc = Math.max(.05, Math.min((W - 64) / bw, (H - 92) / bh)); V = { sc, ox: (W - bw * sc) / 2, oy: 52 + (H - 92 - bh * sc) / 2 + bh * sc };
+  const X = x => V.ox + x * sc, Y = y => V.oy - y * sc; ctx.fillStyle = col('--outside'); ctx.fillRect(0, 0, W, H); ctx.fillStyle = col('--sheet'); ctx.fillRect(X(0), Y(bh), bw * sc, bh * sc);
+  const gs = [10, 50, 100].find(g => g * sc >= 14) || 100; ctx.lineWidth = 1; ctx.font = '10px ' + col('--font-mono');
+  for (let g = 0; g <= bw; g += gs) { ctx.strokeStyle = g % 100 ? col('--grid') : col('--grid-mid'); ctx.beginPath(); ctx.moveTo(X(g), Y(0)); ctx.lineTo(X(g), Y(bh)); ctx.stroke(); if (g % 100 === 0) { ctx.fillStyle = col('--muted'); ctx.fillText(g, X(g) - 6, Y(0) + 13); } }
+  for (let g = 0; g <= bh; g += gs) { ctx.strokeStyle = g % 100 ? col('--grid') : col('--grid-mid'); ctx.beginPath(); ctx.moveTo(X(0), Y(g)); ctx.lineTo(X(bw), Y(g)); ctx.stroke(); if (g % 100 === 0) { ctx.fillStyle = col('--muted'); ctx.fillText(g, X(0) - 24, Y(g) + 3); } }
+  ctx.strokeStyle = col('--grid-major'); ctx.lineWidth = 1.5; ctx.strokeRect(X(0), Y(bh), bw * sc, bh * sc);
+  ctx.lineWidth = 3; ctx.strokeStyle = '#d33'; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(0) + 34, Y(0)); ctx.stroke(); ctx.strokeStyle = '#2a2'; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(0), Y(0) - 34); ctx.stroke();
+  ctx.fillStyle = col('--ink'); ctx.beginPath(); ctx.arc(X(0), Y(0), 5, 0, 7); ctx.fill();
+  if (S.page === 'surf') { const p = sp(), sg = surfSegs(p); if (sg) { const pts = surfPts(sg); ctx.lineJoin = 'round'; ctx.globalAlpha = .18; ctx.strokeStyle = col('--accent'); ctx.lineWidth = p.d * sc; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(X(q[0]), Y(q[1])) : ctx.moveTo(X(q[0]), Y(q[1]))); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#d98a00'; ctx.lineWidth = 1; ctx.strokeRect(X(p.x), Y(p.y + p.h), p.w * sc, p.h * sc); ctx.setLineDash([]); } }
+  S.parts.forEach((p, i) => {
+    ctx.save(); ctx.translate(X(p.ox), Y(p.oy)); ctx.scale(sc, -sc); ctx.transform(...ROTM(p)); ctx.strokeStyle = p.color; ctx.lineWidth = (i === S.sel ? 2.6 : 1.5) / sc; ctx.lineJoin = 'round'; ctx.stroke(p.pc);
+    if ($('#xRap').checked) { ctx.strokeStyle = col('--muted'); ctx.lineWidth = 1 / sc; ctx.setLineDash([3 / sc, 4 / sc]); ctx.stroke(p.pr); } ctx.restore(); ctx.setLineDash([]);
+    if (S.page === 'job') { ctx.setLineDash([5, 4]); ctx.lineWidth = 1; ctx.strokeStyle = i === S.sel ? col('--ink') : p.color; ctx.strokeRect(X(p.ox), Y(p.oy + p.h), p.w * sc, p.h * sc); ctx.setLineDash([]); ctx.fillStyle = p.color; ctx.font = '11px ' + col('--font-mono'); ctx.fillText(p.name, X(p.ox) + 2, Y(p.oy + p.h) - 4); }
+  });
+  if (S.trail.length > 1) { ctx.strokeStyle = '#2e9e5b'; ctx.lineWidth = 2; ctx.beginPath(); S.trail.forEach((q, i) => i ? ctx.lineTo(X(q[0]), Y(q[1])) : ctx.moveTo(X(q[0]), Y(q[1]))); ctx.stroke(); }
+  if (S.target) { const t = S.target; ctx.strokeStyle = '#d98a00'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(t[0]), Y(t[1]), 9, 0, 7); ctx.moveTo(X(t[0]) - 14, Y(t[1])); ctx.lineTo(X(t[0]) + 14, Y(t[1])); ctx.moveTo(X(t[0]), Y(t[1]) - 14); ctx.lineTo(X(t[0]), Y(t[1]) + 14); ctx.stroke(); }
+  if (S.open) { const x = X(S.wpos[0]), y = Y(S.wpos[1]); ctx.strokeStyle = col('--ink'); ctx.fillStyle = col('--accent'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.moveTo(x - 13, y); ctx.lineTo(x + 13, y); ctx.moveTo(x, y - 13); ctx.lineTo(x, y + 13); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); }
 }
+let drag = null; const wc = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - V.ox) / V.sc, (V.oy - (e.clientY - r.top)) / V.sc]; };
+cv.onpointerdown = e => {
+  const [x, y] = wc(e);
+  if (S.page === 'job') { for (let i = S.parts.length - 1; i >= 0; i--) { const p = S.parts[i]; if (x >= p.ox && x <= p.ox + p.w && y >= p.oy && y <= p.oy + p.h) { S.sel = i; drag = { p, dx: x - p.ox, dy: y - p.oy }; cv.setPointerCapture(e.pointerId); renderParts(); return; } } S.sel = -1; renderParts(); }
+  else if (S.page === 'jog') { S.target = [+x.toFixed(1), +y.toFixed(1)]; $('#xTg').textContent = `X${F(S.target[0])} Y${F(S.target[1])}`; draw(); }
+};
+cv.onpointermove = e => { if (!drag) return; const [x, y] = wc(e); drag.p.ox = Math.round((x - drag.dx) * 2) / 2; drag.p.oy = Math.round((y - drag.dy) * 2) / 2; const r = $$('.xpart')[S.sel]; if (r) { r.querySelector('[data-k=ox]').value = F(drag.p.ox); r.querySelector('[data-k=oy]').value = F(drag.p.oy); } jinfo(); draw(); };
+cv.onpointerup = cv.onpointercancel = () => { drag = null; renderTools(); };
 
 /* ---- Öffnen/Schließen ---- */
-const openS = () => { M.hidden = false; if (!st.prog) $('#sdLoad').click(); ui(); };
-$('#btnSend').onclick = openS;
-$('#gcSend').onclick = () => { $('#mGc').hidden = true; load($('#gcOut').value, 'Zeichnung'); openS(); };
-$('#sdClose').onclick = () => { M.hidden = true; };
+const openS = () => { M.hidden = false; if (!S.parts.length) loadDrawing(true); renderParts(); ui(); };
+document.getElementById('btnSend').onclick = openS;
+document.getElementById('gcSend').onclick = () => { document.getElementById('mGc').hidden = true; loadDrawing(); openS(); tab('job'); };
+$('#xClose').onclick = () => { M.hidden = true; };
 M.addEventListener('pointerdown', e => { if (e.target === M) e.stopImmediatePropagation(); }, true); /* kein Schließen durch Daneben-Tippen */
-addEventListener('resize', draw);
+addEventListener('resize', draw); surfInfo(); prog();
 if (!('serial' in navigator)) log('Hinweis: Web Serial nur in Edge/Chrome am PC.');
 })();
 </script>
